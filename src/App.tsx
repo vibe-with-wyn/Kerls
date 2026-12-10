@@ -12,6 +12,7 @@ import { CursivePreloader } from './components/CursivePreloader';
 import { KerlsSignatureSvg } from './components/KerlsSignatureSvg';
 import { EditorialHero } from './components/EditorialHero';
 import { VinylTurntableStage } from './components/VinylTurntableStage';
+import { SoulLoungeStage } from './components/SoulLoungeStage';
 import { PlatformsSection } from './components/PlatformsSection';
 import { PromoLookbookRail } from './components/PromoLookbookRail';
 import { StudioVaultSection } from './components/StudioVaultSection';
@@ -22,6 +23,7 @@ import { VideoScreeningDialog } from './components/VideoScreeningDialog';
 export function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [activeSide, setActiveSide] = useState<'A' | 'B'>('B');
+  const [musicStageOption, setMusicStageOption] = useState<'wall' | 'lounge'>('wall');
   const [currentTrack, setCurrentTrack] = useState<Track>(UNREQUITED_LOVE_TRACKS[0]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [inquiryKind, setInquiryKind] = useState<InquiryKind>('event');
@@ -190,18 +192,78 @@ export function App() {
 
           <StudioVaultSection />
 
-          <VinylTurntableStage
-            activeSide={activeSide}
-            onFlipSide={handleFlipSide}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            audioElementRef={audioElementRef}
-            onSelectTrack={handleSelectTrack}
-            onTogglePlay={handleTogglePlay}
-            onPrev={() => handleStepTrack(-1)}
-            onNext={() => handleStepTrack(1)}
-            onWatchVideo={(track) => setScreeningTrack(track)}
-          />
+          {/* Client Preview Switcher for Comparing Both Song Experience Concepts */}
+          <div className="relative z-20 mx-auto max-w-7xl px-6 pt-14 md:-mb-12 lg:px-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#0A1838]/70 px-4 py-3 backdrop-blur-md">
+              <div className="flex items-center gap-2.5">
+                <Disc3 className="h-4 w-4 text-[#3D7EFF]" />
+                <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6] uppercase">
+                  Music Experience Preview
+                </span>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="Choose song player presentation option"
+                className="inline-flex rounded-full border border-white/15 bg-[#060E20]/85 p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicStageOption === 'wall'}
+                  onClick={() => setMusicStageOption('wall')}
+                  className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
+                    musicStageOption === 'wall'
+                      ? 'bg-[#F3F5F7] text-[#060E20]'
+                      : 'text-[#97AED6] hover:text-[#F3F5F7]'
+                  }`}
+                >
+                  Option 1 · 3D Record Wall
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicStageOption === 'lounge'}
+                  onClick={() => setMusicStageOption('lounge')}
+                  className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
+                    musicStageOption === 'lounge'
+                      ? 'bg-[#3D7EFF] text-white'
+                      : 'text-[#97AED6] hover:text-[#F3F5F7]'
+                  }`}
+                >
+                  Option 2 · Listening Lounge
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {musicStageOption === 'wall' ? (
+            <VinylTurntableStage
+              activeSide={activeSide}
+              onFlipSide={handleFlipSide}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              audioElementRef={audioElementRef}
+              onSelectTrack={handleSelectTrack}
+              onTogglePlay={handleTogglePlay}
+              onPrev={() => handleStepTrack(-1)}
+              onNext={() => handleStepTrack(1)}
+              onWatchVideo={(track) => setScreeningTrack(track)}
+            />
+          ) : (
+            <SoulLoungeStage
+              activeSide={activeSide}
+              onFlipSide={handleFlipSide}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              audioElementRef={audioElementRef}
+              onSelectTrack={handleSelectTrack}
+              onTogglePlay={handleTogglePlay}
+              onPrev={() => handleStepTrack(-1)}
+              onNext={() => handleStepTrack(1)}
+              onWatchVideo={(track) => setScreeningTrack(track)}
+            />
+          )}
 
           <PlatformsSection />
 
