@@ -1,13 +1,5 @@
 import React, { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Disc3,
-  Film,
-  Pause,
-  Play,
-  RefreshCw,
-  SkipBack,
-  SkipForward,
-} from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   SINGLES_TRACKS,
   Track,
@@ -22,9 +14,9 @@ interface SoulLoungeStageProps {
   audioElementRef: MutableRefObject<HTMLAudioElement | null>;
   onSelectTrack: (track: Track) => void;
   onTogglePlay: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onWatchVideo: (track: Track) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onWatchVideo?: (track: Track) => void;
 }
 
 const SPINE_COLORS: Record<string, string> = {
@@ -41,13 +33,19 @@ const SPINE_COLORS: Record<string, string> = {
   selfish: '#4C76C9',
 };
 
-const WINDOW_EQ_BARS = [
-  { x: 204, maxH: 52, dur: '1.65s', delay: '0s', color: 'rgba(61,126,255,0.34)' },
-  { x: 221, maxH: 72, dur: '1.35s', delay: '0.22s', color: 'rgba(151,174,214,0.28)' },
-  { x: 238, maxH: 58, dur: '1.8s', delay: '0.4s', color: 'rgba(61,126,255,0.36)' },
-  { x: 268, maxH: 78, dur: '1.45s', delay: '0.12s', color: 'rgba(200,62,77,0.28)' },
-  { x: 285, maxH: 48, dur: '1.9s', delay: '0.5s', color: 'rgba(61,126,255,0.26)' },
-  { x: 302, maxH: 66, dur: '1.55s', delay: '0.28s', color: 'rgba(151,174,214,0.3)' },
+const WINDOW_STARS = [
+  { cx: 208, cy: 122, r: 1.2, dur: '3.4s', delay: '0s', color: '#F3F5F7' },
+  { cx: 224, cy: 148, r: 0.9, dur: '4.2s', delay: '0.8s', color: '#97AED6' },
+  { cx: 242, cy: 118, r: 1.4, dur: '3.8s', delay: '1.4s', color: '#F3F5F7' },
+  { cx: 215, cy: 182, r: 1.0, dur: '4.6s', delay: '0.4s', color: '#D7E0F0' },
+  { cx: 238, cy: 168, r: 1.1, dur: '3.2s', delay: '1.9s', color: '#97AED6' },
+  { cx: 248, cy: 206, r: 0.85, dur: '4.4s', delay: '1.1s', color: '#F3F5F7' },
+  { cx: 210, cy: 214, r: 1.15, dur: '3.9s', delay: '2.2s', color: '#97AED6' },
+  { cx: 270, cy: 156, r: 1.25, dur: '3.5s', delay: '0.6s', color: '#F3F5F7' },
+  { cx: 306, cy: 164, r: 0.95, dur: '4.3s', delay: '1.6s', color: '#97AED6' },
+  { cx: 278, cy: 196, r: 1.1, dur: '3.7s', delay: '2.5s', color: '#D7E0F0' },
+  { cx: 308, cy: 208, r: 1.3, dur: '4.1s', delay: '0.9s', color: '#F3F5F7' },
+  { cx: 294, cy: 178, r: 0.85, dur: '4.8s', delay: '1.3s', color: '#97AED6' },
 ];
 
 interface PoseKeyframe {
@@ -154,37 +152,7 @@ const SIT_CHAIR_POSE: PoseKeyframe = {
   backElbowBend: -1,
 };
 
-// Action 2 (Standing): Holding forehead / cap brim while bowing gently into the lyric
-const FEEL_HEAD_POSE: PoseKeyframe = {
-  ...CHILL_POSE,
-  hipX: -2,
-  hipY: -85,
-  torsoDeg: 8,
-  headDeg: 14,
-  frontWristX: 16,
-  frontWristY: -156,
-  frontElbowBend: -1,
-  backWristX: 5,
-  backWristY: -79,
-  backElbowBend: -1,
-};
-
-// Action 3 (Standing): Hand over heart / chest, head tilted softly back absorbing the melody
-const FEEL_HEART_POSE: PoseKeyframe = {
-  ...CHILL_POSE,
-  hipX: 2,
-  hipY: -86,
-  torsoDeg: -7,
-  headDeg: -14,
-  frontWristX: 15,
-  frontWristY: -120,
-  frontElbowBend: -1,
-  backWristX: 22,
-  backWristY: -96,
-  backElbowBend: -1,
-};
-
-// Seated variant of Action 2: Leaning forward in studio chair holding head in hand
+// Seated Action A: Leaning forward in studio chair holding head / cap brim feeling the lyric
 const CHAIR_FEEL_HEAD_POSE: PoseKeyframe = {
   ...SIT_CHAIR_POSE,
   hipX: -12,
@@ -198,7 +166,7 @@ const CHAIR_FEEL_HEAD_POSE: PoseKeyframe = {
   backElbowBend: -1,
 };
 
-// Seated variant of Action 3: Reclining deep in lounge chair with hand over chest/heart
+// Seated Action B: Reclining deep in lounge chair with hand over chest/heart absorbing the melody
 const CHAIR_FEEL_HEART_POSE: PoseKeyframe = {
   ...SIT_CHAIR_POSE,
   torsoDeg: -17,
@@ -211,13 +179,7 @@ const CHAIR_FEEL_HEART_POSE: PoseKeyframe = {
   backElbowBend: -1,
 };
 
-type RandomIdleAction =
-  | 'sit-chair'
-  | 'feel-head'
-  | 'feel-heart'
-  | 'return-deck'
-  | 'chair-feel-head'
-  | 'chair-feel-heart';
+type SeatedEmoteAction = 'chair-feel-head' | 'chair-feel-heart';
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
@@ -326,9 +288,6 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   audioElementRef,
   onSelectTrack,
   onTogglePlay,
-  onPrev,
-  onNext,
-  onWatchVideo,
 }) => {
   const [hoveredTrack, setHoveredTrack] = useState<Track | null>(null);
   const [draggingTurntable, setDraggingTurntable] = useState(false);
@@ -361,9 +320,8 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
   const rafRef = useRef<number | null>(null);
   const idleTimerRef = useRef<number | null>(null);
-  const currentPoseRef = useRef<PoseKeyframe>(CHILL_POSE);
-  const locationRef = useRef<'deck' | 'chair'>('deck');
-  const lastActionRef = useRef<RandomIdleAction | null>(null);
+  const currentPoseRef = useRef<PoseKeyframe>(SIT_CHAIR_POSE);
+  const lastActionRef = useRef<SeatedEmoteAction | null>(null);
   const prevTrackIdRef = useRef<string>(currentTrack.id);
   const scheduleIdleRef = useRef<() => void>(() => {});
   const isPlayingRef = useRef(isPlaying);
@@ -375,7 +333,6 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
     scrubDeg: 0,
   });
 
-  const visibleTracks = activeSide === 'A' ? SINGLES_TRACKS : UNREQUITED_LOVE_TRACKS;
   const inspectedTrack = hoveredTrack ?? currentTrack;
   const activeAccent = SPINE_COLORS[currentTrack.id] ?? '#3D7EFF';
 
@@ -452,8 +409,15 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
         );
       }
       if (shadowRef.current) {
-        shadowRef.current.setAttribute('cx', pose.charX.toFixed(2));
-        shadowRef.current.setAttribute('rx', pose.hipY > -75 ? '36' : '26');
+        const isSeatedInChair = pose.charX > 800 && pose.hipY > -62;
+        shadowRef.current.setAttribute(
+          'cx',
+          (isSeatedInChair ? pose.charX - 22 : pose.charX).toFixed(2)
+        );
+        shadowRef.current.setAttribute(
+          'rx',
+          isSeatedInChair ? '18' : pose.hipY > -75 ? '36' : '26'
+        );
       }
 
       if (backLegRef.current) {
@@ -620,109 +584,56 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   }, [clearIdleTimer]);
 
   /**
-   * Executes one of the 3 expressive random actions:
-   * 1. Walk over & sit in the studio lounge chair (or walk back to deck)
-   * 2. Hold his head / cap brim feeling the lyric
-   * 3. Place hand over heart / chest leaning into the R&B atmosphere
+   * Executes one of the two seated soulful R&B actions while Kerls stays in the lounge chair:
+   * - 'chair-feel-head': Leaning forward holding his forehead / cap brim feeling the lyric
+   * - 'chair-feel-heart': Reclining deep into the backrest with hand over heart absorbing the song
    */
   const playIdleActionSequence = useCallback(
-    (action: RandomIdleAction) => {
+    (action: SeatedEmoteAction) => {
       stopAnimation();
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       lastActionRef.current = action;
       const startPose = { ...currentPoseRef.current };
-      const start = performance.now();
-
-      if (action === 'sit-chair') {
-        const standAtChair: PoseKeyframe = { ...CHILL_POSE, charX: 834, facing: -1 };
-        const tick = (now: number) => {
-          const elapsed = (now - start) / 1000;
-          if (elapsed < 0.25) {
-            const pose = lerpPose(startPose, { ...CHILL_POSE, charX: startPose.charX, facing: 1 }, elapsed / 0.25);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else if (elapsed < 1.55) {
-            const p = (elapsed - 0.25) / 1.3;
-            const x = lerp(startPose.charX, 834, p);
-            const pose = makeWalkPose(x, (elapsed - 0.25) / 0.65, 1);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else if (elapsed < 2.15) {
-            const p = (elapsed - 1.55) / 0.6;
-            const pose = lerpPose(standAtChair, SIT_CHAIR_POSE, p);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else {
-            locationRef.current = 'chair';
-            applySceneFrame(SIT_CHAIR_POSE, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-            rafRef.current = null;
-            scheduleIdleRef.current();
-            return;
-          }
-          rafRef.current = requestAnimationFrame(tick);
-        };
-        rafRef.current = requestAnimationFrame(tick);
-        return;
-      }
-
-      if (action === 'return-deck') {
-        const standAtChair: PoseKeyframe = { ...CHILL_POSE, charX: 834, facing: -1 };
-        const standAtDeckLeft: PoseKeyframe = { ...CHILL_POSE, charX: 468, facing: -1 };
-        const tick = (now: number) => {
-          const elapsed = (now - start) / 1000;
-          if (elapsed < 0.5) {
-            const pose = lerpPose(startPose, standAtChair, elapsed / 0.5);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else if (elapsed < 1.8) {
-            const p = (elapsed - 0.5) / 1.3;
-            const x = lerp(834, 468, p);
-            const pose = makeWalkPose(x, (elapsed - 0.5) / 0.65, -1);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else if (elapsed < 2.15) {
-            const pose = lerpPose(standAtDeckLeft, CHILL_POSE, (elapsed - 1.8) / 0.35);
-            applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-          } else {
-            locationRef.current = 'deck';
-            applySceneFrame(CHILL_POSE, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-            rafRef.current = null;
-            scheduleIdleRef.current();
-            return;
-          }
-          rafRef.current = requestAnimationFrame(tick);
-        };
-        rafRef.current = requestAnimationFrame(tick);
-        return;
-      }
-
-      // Expressive emotive hold poses (feel-head, feel-heart, chair-feel-head, chair-feel-heart)
       const targetEmote =
-        action === 'feel-head'
-          ? FEEL_HEAD_POSE
-          : action === 'feel-heart'
-            ? FEEL_HEART_POSE
-            : action === 'chair-feel-head'
-              ? CHAIR_FEEL_HEAD_POSE
-              : CHAIR_FEEL_HEART_POSE;
-
-      const restPose = locationRef.current === 'chair' ? SIT_CHAIR_POSE : CHILL_POSE;
+        action === 'chair-feel-head' ? CHAIR_FEEL_HEAD_POSE : CHAIR_FEEL_HEART_POSE;
+      const start = performance.now();
 
       const tick = (now: number) => {
         const elapsed = (now - start) / 1000;
-        if (elapsed < 0.65) {
-          const pose = lerpPose(startPose, targetEmote, elapsed / 0.65);
-          applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-        } else if (elapsed < 3.45) {
-          // Subtle slow emotional breathing while holding the gesture
-          const breath = Math.sin(((elapsed - 0.65) / 2.8) * Math.PI) * 1.6;
+        if (elapsed < 0.7) {
+          const pose = lerpPose(startPose, targetEmote, elapsed / 0.7);
+          applySceneFrame(pose, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: isPlayingRef.current ? 1 : 0,
+          });
+        } else if (elapsed < 3.6) {
+          // Slow emotional breathing while holding the seated gesture
+          const breath = Math.sin(((elapsed - 0.7) / 2.9) * Math.PI) * 1.6;
           const pose: PoseKeyframe = {
             ...targetEmote,
-            hipY: targetEmote.hipY - breath * 0.5,
+            hipY: targetEmote.hipY - breath * 0.45,
             headDeg: targetEmote.headDeg + breath * 1.4,
           };
-          applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
-        } else if (elapsed < 4.15) {
-          const pose = lerpPose(targetEmote, restPose, (elapsed - 3.45) / 0.7);
-          applySceneFrame(pose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
+          applySceneFrame(pose, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: isPlayingRef.current ? 1 : 0,
+          });
+        } else if (elapsed < 4.35) {
+          const pose = lerpPose(targetEmote, SIT_CHAIR_POSE, (elapsed - 3.6) / 0.75);
+          applySceneFrame(pose, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: isPlayingRef.current ? 1 : 0,
+          });
         } else {
-          applySceneFrame(restPose, { headphonesLocation: 'shelf', vinylState: { mode: 'on-platter' }, tonearmDown: isPlayingRef.current ? 1 : 0 });
+          applySceneFrame(SIT_CHAIR_POSE, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: isPlayingRef.current ? 1 : 0,
+          });
           rafRef.current = null;
           scheduleIdleRef.current();
           return;
@@ -740,18 +651,17 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
     if (!isPlayingRef.current || rafRef.current !== null) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const delayMs = 6200 + Math.random() * 4200;
+    const delayMs = 5800 + Math.random() * 4000;
     idleTimerRef.current = window.setTimeout(() => {
       idleTimerRef.current = null;
       if (!isPlayingRef.current || rafRef.current !== null) return;
 
-      const pool: RandomIdleAction[] =
-        locationRef.current === 'deck'
-          ? ['sit-chair', 'feel-head', 'feel-heart']
-          : ['return-deck', 'chair-feel-head', 'chair-feel-heart'];
-
-      const candidates = pool.filter((a) => a !== lastActionRef.current);
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0];
+      const pool: SeatedEmoteAction[] = ['chair-feel-head', 'chair-feel-heart'];
+      // Alternate or randomly pick with variety
+      const chosen =
+        lastActionRef.current && Math.random() < 0.72
+          ? pool.find((a) => a !== lastActionRef.current) ?? pool[0]
+          : pool[Math.floor(Math.random() * pool.length)];
       playIdleActionSequence(chosen);
     }, delayMs);
   }, [clearIdleTimer, playIdleActionSequence]);
@@ -759,12 +669,13 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   scheduleIdleRef.current = scheduleNextIdleAction;
 
   /**
-   * Entrance Choreography matching frames f_002 -> f_006 -> f_008 -> f_011 -> f_013 -> f_014 -> f_038
+   * Entrance Choreography: walks in from STUDIO door -> crouches to set headphones on shelf & place vinyl ->
+   * stands up -> walks over to the right studio chair -> sits down and stays chilling in the chair.
    */
   const playEntranceSequence = useCallback(() => {
     stopAnimation();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      applySceneFrame(CHILL_POSE, {
+      applySceneFrame(SIT_CHAIR_POSE, {
         headphonesLocation: 'shelf',
         vinylState: { mode: 'on-platter' },
         tonearmDown: isPlayingRef.current ? 1 : 0,
@@ -772,13 +683,14 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       return;
     }
 
+    const standAtChair: PoseKeyframe = { ...CHILL_POSE, charX: 834, facing: -1 };
     const start = performance.now();
 
     const tick = (now: number) => {
       const elapsed = (now - start) / 1000;
 
       if (elapsed < 1.25) {
-        // 0.00 - 1.25s: Smooth 2-stride walk from STUDIO door (x=135) to deck spot (x=466) wearing headphones
+        // 0.00 - 1.25s: Walk from STUDIO door (x=135) to deck spot (x=466) wearing headphones
         const p = elapsed / 1.25;
         const x = lerp(135, 466, p);
         const pose = makeWalkPose(x, elapsed / 0.65, 1);
@@ -788,7 +700,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           tonearmDown: 0,
         });
       } else if (elapsed < 1.75) {
-        // 1.25 - 1.75s: Sink into athletic squat; back arm lifts headphones off cap, front arm brings out vinyl (f_006-f_008)
+        // 1.25 - 1.75s: Squat; back arm lifts headphones off cap, front arm brings out vinyl
         const p = (elapsed - 1.25) / 0.5;
         const startStand = makeWalkPose(466, 1.25 / 0.65, 1);
         const pose = lerpPose(startStand, CROUCH_HEAD_OFF_POSE, p);
@@ -798,7 +710,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           tonearmDown: 0,
         });
       } else if (elapsed < 2.3) {
-        // 1.75 - 2.30s: Back arm reaches behind to place headphones onto shelf top; front arm extends vinyl to platter (f_010-f_012)
+        // 1.75 - 2.30s: Back arm places headphones onto shelf; front arm extends vinyl to platter
         const p = (elapsed - 1.75) / 0.55;
         const pose = lerpPose(CROUCH_HEAD_OFF_POSE, CROUCH_SHELF_DROP_POSE, p);
         applySceneFrame(pose, {
@@ -807,7 +719,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           tonearmDown: 0,
         });
       } else if (elapsed < 2.8) {
-        // 2.30 - 2.80s: Vinyl lays flat in perspective onto silver platter + white tonearm lowers horizontally (f_012-f_013)
+        // 2.30 - 2.80s: Lay vinyl flat in perspective onto platter + lower tonearm
         const p = (elapsed - 2.3) / 0.5;
         const pose = lerpPose(CROUCH_SHELF_DROP_POSE, CROUCH_VINYL_PLACE_POSE, p);
         applySceneFrame(pose, {
@@ -815,18 +727,37 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           vinylState: p < 0.72 ? { mode: 'morphing', progress: p / 0.72 } : { mode: 'on-platter' },
           tonearmDown: p < 0.5 ? 0 : (p - 0.5) / 0.5,
         });
-      } else if (elapsed < 3.35) {
-        // 2.80 - 3.35s: Smoothly straighten knees into calm upright chill stance beside spinning vinyl (f_014 -> f_038)
-        const p = (elapsed - 2.8) / 0.55;
+      } else if (elapsed < 3.25) {
+        // 2.80 - 3.25s: Straighten up cleanly at deck before walking to chair
+        const p = (elapsed - 2.8) / 0.45;
         const pose = lerpPose(CROUCH_VINYL_PLACE_POSE, CHILL_POSE, p);
         applySceneFrame(pose, {
           headphonesLocation: 'shelf',
           vinylState: { mode: 'on-platter' },
           tonearmDown: isPlayingRef.current ? 1 : 0,
         });
+      } else if (elapsed < 4.5) {
+        // 3.25 - 4.50s: Walk calmly right past the turntable over to the lounge chair
+        const walkElapsed = elapsed - 3.25;
+        const p = walkElapsed / 1.25;
+        const x = lerp(468, 834, p);
+        const pose = makeWalkPose(x, walkElapsed / 0.65, 1);
+        applySceneFrame(pose, {
+          headphonesLocation: 'shelf',
+          vinylState: { mode: 'on-platter' },
+          tonearmDown: isPlayingRef.current ? 1 : 0,
+        });
+      } else if (elapsed < 5.08) {
+        // 4.50 - 5.08s: Turn toward the turntable & sit back into the lounge chair
+        const p = (elapsed - 4.5) / 0.58;
+        const pose = lerpPose(standAtChair, SIT_CHAIR_POSE, p);
+        applySceneFrame(pose, {
+          headphonesLocation: 'shelf',
+          vinylState: { mode: 'on-platter' },
+          tonearmDown: isPlayingRef.current ? 1 : 0,
+        });
       } else {
-        locationRef.current = 'deck';
-        applySceneFrame(CHILL_POSE, {
+        applySceneFrame(SIT_CHAIR_POSE, {
           headphonesLocation: 'shelf',
           vinylState: { mode: 'on-platter' },
           tonearmDown: isPlayingRef.current ? 1 : 0,
@@ -843,16 +774,15 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   }, [applySceneFrame, stopAnimation]);
 
   /**
-   * Shelf Pick Choreography: whether standing at the deck OR sitting in the right lounge chair
-   * (including when a song finishes and auto-advances to next!), Kerls walks to the shelf,
-   * pulls the new vinyl from the exact tier, crouches to swap & drop the needle, and chills.
+   * Song-Change Choreography (the ONLY time Kerls stands up from his chair!):
+   * Stands up from lounge chair -> walks to shelf -> pulls new vinyl -> crouches to lay it on platter & cue needle ->
+   * walks right back to the lounge chair and sits down to listen.
    */
   const playShelfSwapSequence = useCallback(
     (isTopShelf: boolean) => {
       stopAnimation();
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        locationRef.current = 'deck';
-        applySceneFrame(CHILL_POSE, {
+        applySceneFrame(SIT_CHAIR_POSE, {
           headphonesLocation: 'shelf',
           vinylState: { mode: 'on-platter' },
           tonearmDown: 1,
@@ -862,9 +792,9 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
       const originPose = { ...currentPoseRef.current };
       const fromFarRight = originPose.charX > 520;
-      const walkBackStandDur = fromFarRight ? 0.35 : 0;
+      const walkBackStandDur = fromFarRight ? 0.38 : 0;
       const walkBackDur = fromFarRight
-        ? Math.max(0.65, ((originPose.charX - 458) / 376) * 1.2)
+        ? Math.max(0.65, ((originPose.charX - 458) / 376) * 1.22)
         : 0;
       const prefixDur = walkBackStandDur + walkBackDur;
 
@@ -887,13 +817,14 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
         frontElbowBend: -1,
       };
 
+      const standAtChair: PoseKeyframe = { ...CHILL_POSE, charX: 834, facing: -1 };
       const start = performance.now();
 
       const tick = (now: number) => {
         const elapsed = (now - start) / 1000;
 
         if (fromFarRight && elapsed < walkBackStandDur) {
-          // Smoothly stand up from lounge chair first
+          // 1. Stand up smoothly from the lounge chair
           const pose = lerpPose(originPose, standBeforeWalk, elapsed / walkBackStandDur);
           applySceneFrame(pose, {
             headphonesLocation: 'shelf',
@@ -901,7 +832,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             tonearmDown: 1,
           });
         } else if (fromFarRight && elapsed < prefixDur) {
-          // Walk left past the turntable back to the vinyl cabinet shelf
+          // 2. Walk left past the turntable over to the vinyl cabinet shelf
           const walkElapsed = elapsed - walkBackStandDur;
           const p = walkElapsed / walkBackDur;
           const x = lerp(originPose.charX, 458, p);
@@ -912,7 +843,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             tonearmDown: p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3,
           });
         } else if (elapsed < prefixDur + 0.42) {
-          // Lift tonearm & reach into the exact Singles or Album shelf tier
+          // 3. Lift tonearm & reach into the exact Singles or Album shelf tier
           const p = (elapsed - prefixDur) / 0.42;
           const reachOrigin = fromFarRight
             ? makeWalkPose(458, walkBackDur / 0.65, -1)
@@ -924,7 +855,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             tonearmDown: 0,
           });
         } else if (elapsed < prefixDur + 0.92) {
-          // Pull record from shelf, turn right & sink into athletic crouch facing turntable
+          // 4. Pull record from shelf, turn right & crouch facing turntable
           const p = (elapsed - (prefixDur + 0.42)) / 0.5;
           const crouchHold: PoseKeyframe = {
             ...CROUCH_VINYL_PLACE_POSE,
@@ -938,7 +869,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             tonearmDown: 0,
           });
         } else if (elapsed < prefixDur + 1.42) {
-          // Lay vinyl flat into platter perspective + drop tonearm
+          // 5. Lay vinyl flat into platter perspective + drop tonearm
           const p = (elapsed - (prefixDur + 0.92)) / 0.5;
           const crouchHold: PoseKeyframe = {
             ...CROUCH_VINYL_PLACE_POSE,
@@ -952,18 +883,37 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               p < 0.72 ? { mode: 'morphing', progress: p / 0.72 } : { mode: 'on-platter' },
             tonearmDown: p < 0.48 ? 0 : (p - 0.48) / 0.52,
           });
-        } else if (elapsed < prefixDur + 1.95) {
-          // Stand smoothly back into calm chill posture at deck
-          const p = (elapsed - (prefixDur + 1.42)) / 0.53;
+        } else if (elapsed < prefixDur + 1.86) {
+          // 6. Stand up cleanly beside turntable
+          const p = (elapsed - (prefixDur + 1.42)) / 0.44;
           const pose = lerpPose(CROUCH_VINYL_PLACE_POSE, CHILL_POSE, p);
           applySceneFrame(pose, {
             headphonesLocation: 'shelf',
             vinylState: { mode: 'on-platter' },
             tonearmDown: 1,
           });
+        } else if (elapsed < prefixDur + 3.11) {
+          // 7. Walk calmly back over to the studio lounge chair
+          const walkElapsed = elapsed - (prefixDur + 1.86);
+          const p = walkElapsed / 1.25;
+          const x = lerp(468, 834, p);
+          const pose = makeWalkPose(x, walkElapsed / 0.65, 1);
+          applySceneFrame(pose, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: 1,
+          });
+        } else if (elapsed < prefixDur + 3.68) {
+          // 8. Sit back down in the studio lounge chair
+          const p = (elapsed - (prefixDur + 3.11)) / 0.57;
+          const pose = lerpPose(standAtChair, SIT_CHAIR_POSE, p);
+          applySceneFrame(pose, {
+            headphonesLocation: 'shelf',
+            vinylState: { mode: 'on-platter' },
+            tonearmDown: 1,
+          });
         } else {
-          locationRef.current = 'deck';
-          applySceneFrame(CHILL_POSE, {
+          applySceneFrame(SIT_CHAIR_POSE, {
             headphonesLocation: 'shelf',
             vinylState: { mode: 'on-platter' },
             tonearmDown: isPlayingRef.current ? 1 : 0,
@@ -1237,26 +1187,12 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
       {/* Unified Side-Elevation Studio Room Stage */}
       <div className="relative mt-12 overflow-hidden rounded-[28px] border border-white/12 bg-[#040918] shadow-[0_36px_90px_rgba(2,6,18,0.88)]">
-        {/* Top Frosted Narrative Card + 33 RPM Status */}
-        <div className="pointer-events-none relative z-20 flex items-start justify-between gap-4 px-5 pt-5 sm:absolute sm:inset-x-7 sm:top-6 sm:px-0 sm:pt-0">
+        {/* Clean Minimal Track Card (no track number, no visual capsule pill) */}
+        <div className="pointer-events-none relative z-20 px-5 pt-5 sm:absolute sm:top-6 sm:left-7 sm:px-0 sm:pt-0">
           <div className="pointer-events-auto max-w-sm rounded-2xl border border-white/12 bg-[#060E20]/85 px-5 py-3.5 backdrop-blur-md shadow-xl">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[10px] tracking-[0.2em] text-[#97AED6] uppercase">
-                {currentTrack.project === 'Singles'
-                  ? 'Singles'
-                  : `Unrequited Love · Track ${currentTrack.trackNumber}`}
-              </p>
-              {currentTrack.videoPreviewSrc && (
-                <button
-                  type="button"
-                  onClick={() => onWatchVideo(currentTrack)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#3D7EFF]/45 bg-[#3D7EFF]/12 px-2.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:bg-[#3D7EFF]/25"
-                >
-                  <Film className="h-3 w-3 text-[#3D7EFF]" />
-                  Visual Loop
-                </button>
-              )}
-            </div>
+            <p className="font-mono text-[10px] tracking-[0.2em] text-[#97AED6] uppercase">
+              {currentTrack.project === 'Singles' ? 'Singles' : 'Unrequited Love'}
+            </p>
             <h3 className="mt-1 font-serif text-2xl sm:text-3xl leading-none font-normal text-[#F3F5F7]">
               {currentTrack.title}
             </h3>
@@ -1264,10 +1200,6 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               {currentTrack.note}
             </p>
           </div>
-
-          <span className="hidden sm:inline-block rounded-full border border-white/10 bg-[#060E20]/75 px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-[#97AED6]/85 uppercase backdrop-blur-sm">
-            {isPlaying ? '33⅓ RPM' : 'Standby'}
-          </span>
         </div>
 
         {/* Unified 960x400 Vector Room Canvas (guarantees 1:1 perspective & contact geometry at all viewport widths) */}
@@ -1343,42 +1275,57 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               <circle cx="50" cy="274" r="3.4" fill="#97AED6" />
             </g>
 
-            {/* 2. Night Window with Moon & Animated Equalizer Silhouettes */}
+            {/* 2. Starry Night Window with Moon & Calm Twinkling Stars */}
             <g aria-hidden="true">
               <rect
                 x="192"
                 y="102"
                 width="134"
                 height="136"
-                fill="#040814"
+                fill="#030713"
                 stroke="#0B152C"
                 strokeWidth="4"
               />
               <g clipPath="url(#window-clip)">
-                <circle cx="288" cy="130" r="10.5" fill="#EAEFF6" opacity="0.88" />
-                {WINDOW_EQ_BARS.map((bar, idx) => (
-                  <rect
+                {/* Soft Moon Glow + Crescent/Full Moon */}
+                <circle cx="290" cy="128" r="18" fill="rgba(151,174,214,0.08)" />
+                <circle cx="290" cy="128" r="10" fill="#EAEFF6" opacity="0.9" />
+
+                {/* Calm Twinkling Night Sky Stars */}
+                {WINDOW_STARS.map((star, idx) => (
+                  <circle
                     key={idx}
-                    x={bar.x}
-                    y={234 - bar.maxH}
-                    width="11"
-                    height={bar.maxH}
-                    fill={bar.color}
-                    data-playing={isPlaying ? 'true' : 'false'}
-                    className="kerls-window-eq-bar"
+                    cx={star.cx}
+                    cy={star.cy}
+                    r={star.r}
+                    fill={star.color}
+                    className="kerls-window-star"
                     style={
                       {
-                        transform: isPlaying ? undefined : 'scaleY(0.25)',
-                        transformBox: 'fill-box',
-                        '--eq-dur': bar.dur,
-                        '--eq-delay': bar.delay,
+                        '--star-dur': star.dur,
+                        '--star-delay': star.delay,
                       } as React.CSSProperties
                     }
                   />
                 ))}
+
+                {/* Two delicate 4-point starlight sparkles */}
+                <path
+                  d="M 228 132 L 229 135 L 232 136 L 229 137 L 228 140 L 227 137 L 224 136 L 227 135 Z"
+                  fill="#F3F5F7"
+                  className="kerls-window-star"
+                  style={{ '--star-dur': '4.4s', '--star-delay': '0.5s' } as React.CSSProperties}
+                />
+                <path
+                  d="M 274 176 L 274.8 178.2 L 277 179 L 274.8 179.8 L 274 182 L 273.2 179.8 L 271 179 L 273.2 178.2 Z"
+                  fill="#97AED6"
+                  className="kerls-window-star"
+                  style={{ '--star-dur': '3.9s', '--star-delay': '1.7s' } as React.CSSProperties}
+                />
               </g>
-              {/* Window Mullion Bars */}
+              {/* Window Mullion Bars (4-pane cross) */}
               <rect x="257" y="104" width="4" height="132" fill="#081022" />
+              <rect x="194" y="168" width="130" height="3.5" fill="#081022" />
               <line x1="194" y1="236" x2="324" y2="236" stroke="#030712" strokeWidth="3" />
             </g>
 
@@ -1736,26 +1683,8 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               </g>
             </g>
 
-            {/* 6B. Right Studio Listening Lounge Chair (interactive + target for random sit action) */}
-            <g
-              role="button"
-              tabIndex={0}
-              aria-label="Studio listening chair — click to have Kerls sit or return to turntable"
-              onClick={() =>
-                playIdleActionSequence(
-                  locationRef.current === 'chair' ? 'return-deck' : 'sit-chair'
-                )
-              }
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  playIdleActionSequence(
-                    locationRef.current === 'chair' ? 'return-deck' : 'sit-chair'
-                  );
-                }
-              }}
-              className="cursor-pointer focus:outline-none"
-            >
+            {/* 6B. Right Studio Listening Lounge Chair (where Kerls stays seated while listening) */}
+            <g aria-hidden="true">
               {/* Chair Floor Shadow & Pedestal Base */}
               <ellipse cx="854" cy="350" rx="28" ry="3.2" fill="rgba(0,0,0,0.52)" />
               <rect x="830" y="346.5" width="48" height="3.5" rx="1.5" fill="#283550" />
@@ -1959,76 +1888,6 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               />
             </g>
           </svg>
-        </div>
-
-        {/* Clean Bottom Transport & Track Selection Console Strip */}
-        <div className="relative z-20 flex flex-col gap-5 border-t border-white/10 bg-[#060E20]/95 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 p-1">
-              <button
-                type="button"
-                onClick={onPrev}
-                aria-label="Previous track"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#97AED6] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#3D7EFF]"
-              >
-                <SkipBack className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onTogglePlay}
-                aria-label={isPlaying ? 'Pause vinyl' : 'Play vinyl'}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C83E4D] text-white transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
-              >
-                {isPlaying ? (
-                  <Pause className="h-4 w-4" />
-                ) : (
-                  <Play className="ml-0.5 h-4 w-4 fill-current" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onNext}
-                aria-label="Next track"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#97AED6] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#3D7EFF]"
-              >
-                <SkipForward className="h-4 w-4" />
-              </button>
-            </div>
-
-            <span className="hidden xl:inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-[#97AED6]/70 uppercase">
-              <Disc3 className="h-3.5 w-3.5 text-[#3D7EFF]" />
-              Hover shelf spines or pick below
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {visibleTracks.map((track) => {
-              const isActive = track.id === currentTrack.id;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => handlePickTrack(track)}
-                  onMouseEnter={() => setHoveredTrack(track)}
-                  onMouseLeave={() => setHoveredTrack(null)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[10px] tracking-[0.12em] uppercase transition-colors ${
-                    isActive
-                      ? 'border-white/30 bg-white/12 text-[#F3F5F7]'
-                      : 'border-white/10 bg-[#040916]/60 text-[#97AED6] hover:border-white/25 hover:text-[#F3F5F7]'
-                  }`}
-                >
-                  {isActive && (
-                    <span aria-hidden="true" className="text-xs leading-none text-[#E86D7A]">
-                      ♪
-                    </span>
-                  )}
-                  {track.title}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
     </section>

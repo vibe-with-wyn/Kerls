@@ -288,17 +288,14 @@ dialog::backdrop {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
 }
 
-/* Option 2: Minimal chill breath + window equalizer + platter groove specular reflection (GPU composite-only) */
-@keyframes kerls-eq-bar {
+/* Option 2: Calm window starlight twinkle + platter rotor spin (GPU composite-only) */
+@keyframes kerls-star-twinkle {
   0%,
   100% {
-    transform: scaleY(0.24);
+    opacity: 0.28;
   }
-  40% {
-    transform: scaleY(0.86);
-  }
-  70% {
-    transform: scaleY(0.46);
+  50% {
+    opacity: 0.95;
   }
 }
 
@@ -312,10 +309,9 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .kerls-window-eq-bar[data-playing="true"] {
-    transform-origin: bottom center;
-    animation: kerls-eq-bar var(--eq-dur, 1.5s) ease-in-out infinite;
-    animation-delay: var(--eq-delay, 0s);
+  .kerls-window-star {
+    animation: kerls-star-twinkle var(--star-dur, 3.6s) ease-in-out infinite;
+    animation-delay: var(--star-delay, 0s);
   }
 
   .kerls-platter-rotor[data-spinning="true"] {
