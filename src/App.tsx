@@ -1,0 +1,379 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { ArrowUp, ArrowUpRight, Disc3, Mail, Radio } from 'lucide-react';
+import {
+  ALL_TRACKS,
+  ARTIST_PROFILE,
+  Track,
+  UNREQUITED_LOVE_TRACKS,
+} from './data/catalog';
+import { TwilightOceanCanvas } from './components/TwilightOceanCanvas';
+import { CursivePreloader } from './components/CursivePreloader';
+import { KerlsSignatureSvg } from './components/KerlsSignatureSvg';
+import { EditorialHero } from './components/EditorialHero';
+import { VinylTurntableStage } from './components/VinylTurntableStage';
+import { PlatformsSection } from './components/PlatformsSection';
+import { PromoLookbookRail } from './components/PromoLookbookRail';
+import { StudioVaultSection } from './components/StudioVaultSection';
+import { ContactBookingSection, InquiryKind } from './components/ContactBookingSection';
+import { AudioDock } from './components/AudioDock';
+import { VideoScreeningDialog } from './components/VideoScreeningDialog';
+
+export function App() {
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [activeSide, setActiveSide] = useState<'A' | 'B'>('B');
+  const [currentTrack, setCurrentTrack] = useState<Track>(UNREQUITED_LOVE_TRACKS[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [inquiryKind, setInquiryKind] = useState<InquiryKind>('event');
+  const [screeningTrack, setScreeningTrack] = useState<Track | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const audioEnergyRef = useRef(0);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 420;
+      setShowBackToTop((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const jumpToBooking = useCallback((kind: InquiryKind = 'event') => {
+    setInquiryKind(kind);
+    const el = document.getElementById('booking');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const currentIndex = ALL_TRACKS.findIndex((t) => t.id === currentTrack.id);
+
+  const handleSelectTrack = useCallback(
+    (track: Track) => {
+      if (currentTrack?.id === track.id) {
+        setIsPlaying((prev) => !prev);
+      } else {
+        setCurrentTrack(track);
+        setIsPlaying(true);
+        setActiveSide(track.project === 'Singles' ? 'A' : 'B');
+      }
+    },
+    [currentTrack]
+  );
+
+  const handleFlipSide = useCallback((side: 'A' | 'B') => {
+    setActiveSide(side);
+  }, []);
+
+  const handleTogglePlay = useCallback(() => {
+    setIsPlaying((prev) => !prev);
+  }, []);
+
+  const handleStepTrack = useCallback(
+    (dir: -1 | 1) => {
+      const idx = currentIndex >= 0 ? currentIndex : 0;
+      const next = ALL_TRACKS[(idx + dir + ALL_TRACKS.length) % ALL_TRACKS.length];
+      setCurrentTrack(next);
+      setIsPlaying(true);
+      setActiveSide(next.project === 'Singles' ? 'A' : 'B');
+    },
+    [currentIndex]
+  );
+
+  const handlePreloaderComplete = useCallback(
+    (withSound: boolean) => {
+      setPreloaderDone(true);
+      if (withSound) {
+        setCurrentTrack(UNREQUITED_LOVE_TRACKS[0]);
+        setActiveSide('B');
+        setIsPlaying(true);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    document.body.style.overflow = preloaderDone ? '' : 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [preloaderDone]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-screen overflow-x-clip bg-[#060E20] text-[#F3F5F7]">
+        <TwilightOceanCanvas isPlaying={isPlaying} audioEnergyRef={audioEnergyRef} />
+
+        <div
+          aria-hidden="true"
+          className="kerls-film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.06]"
+        />
+
+        {!preloaderDone && <CursivePreloader onComplete={handlePreloaderComplete} />}
+
+        {/* Alexandra-inspired Side A / Side B Header */}
+        <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#060E20]/70 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5 lg:px-10">
+            <a
+              href="#top"
+              className="font-serif text-2xl italic tracking-tight text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+            >
+              Kerls
+            </a>
+
+            <nav aria-label="Primary sections" className="hidden items-center gap-7 md:flex">
+              <a
+                href="#about"
+                className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
+              >
+                About
+              </a>
+              <a
+                href="#discography"
+                onClick={() => handleFlipSide('A')}
+                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
+                  activeSide === 'A' ? 'text-[#F3F5F7]' : 'text-[#97AED6] hover:text-white'
+                }`}
+              >
+                Singles
+              </a>
+              <a
+                href="#discography"
+                onClick={() => handleFlipSide('B')}
+                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
+                  activeSide === 'B' ? 'text-[#E86D7A]' : 'text-[#97AED6] hover:text-white'
+                }`}
+              >
+                Unrequited Love
+              </a>
+              <a
+                href="#platforms"
+                className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
+              >
+                Listen
+              </a>
+              <a
+                href="#lookbook"
+                className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
+              >
+                Gallery
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsPlaying((prev) => !prev)}
+                aria-label={isPlaying ? 'Pause turntable' : 'Spin turntable'}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.16em] text-[#F3F5F7] uppercase transition-colors hover:border-[#3D7EFF]/60"
+              >
+                <Radio className={`h-3 w-3 ${isPlaying ? 'text-[#C83E4D]' : 'text-[#97AED6]'}`} />
+                <span className="hidden sm:inline">{isPlaying ? 'Spinning' : 'Spin'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => jumpToBooking('event')}
+                className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-4 py-1.5 font-mono text-[10px] font-medium tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
+              >
+                <Mail className="h-3 w-3" />
+                Booking &amp; Inquiries
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="relative z-20 pb-16">
+          <EditorialHero onBookEvent={() => jumpToBooking('event')} />
+
+          <StudioVaultSection />
+
+          <VinylTurntableStage
+            activeSide={activeSide}
+            onFlipSide={handleFlipSide}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            audioElementRef={audioElementRef}
+            onSelectTrack={handleSelectTrack}
+            onTogglePlay={handleTogglePlay}
+            onPrev={() => handleStepTrack(-1)}
+            onNext={() => handleStepTrack(1)}
+            onWatchVideo={(track) => setScreeningTrack(track)}
+          />
+
+          <PlatformsSection />
+
+          <PromoLookbookRail />
+
+          <ContactBookingSection
+            selectedKind={inquiryKind}
+            onChangeKind={setInquiryKind}
+          />
+        </main>
+
+        <footer className="relative z-20 overflow-hidden border-t border-white/10 bg-[#030814]/90 px-6 pt-20 pb-36 lg:px-10">
+          {/* Subtle Anino cobalt ambient horizon glow matching the opening curtain */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-48 opacity-60"
+            style={{
+              background:
+                'radial-gradient(60% 90% at 22% 100%, rgba(28, 78, 216, 0.22) 0%, rgba(200, 62, 77, 0.08) 45%, transparent 100%)',
+            }}
+          />
+
+          <div className="relative z-10 mx-auto max-w-7xl">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+              {/* Cursive Kerls Anino-style signature */}
+              <div className="lg:col-span-5">
+                <a
+                  href="#top"
+                  aria-label="Back to top — Kerls"
+                  className="inline-block w-48 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] sm:w-56"
+                >
+                  <KerlsSignatureSvg mode="inView" />
+                </a>
+                <p className="mt-5 max-w-xs text-sm leading-relaxed text-[#97AED6]">
+                  {ARTIST_PROFILE.genre} from {ARTIST_PROFILE.origin}. {ARTIST_PROFILE.collective}.
+                </p>
+              </div>
+
+              {/* Navigation links */}
+              <div className="lg:col-span-3">
+                <p className="font-mono text-[10px] tracking-[0.22em] text-[#97AED6]/70 uppercase">
+                  Explore
+                </p>
+                <ul className="mt-4 space-y-2.5 text-sm text-[#97AED6]">
+                  <li>
+                    <a href="#about" className="transition-colors hover:text-[#F3F5F7]">
+                      About Kerls
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#discography"
+                      onClick={() => handleFlipSide('A')}
+                      className="transition-colors hover:text-[#F3F5F7]"
+                    >
+                      Singles
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#discography"
+                      onClick={() => handleFlipSide('B')}
+                      className="transition-colors hover:text-[#F3F5F7]"
+                    >
+                      Unrequited Love
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#platforms" className="transition-colors hover:text-[#F3F5F7]">
+                      Where to Listen
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#lookbook" className="transition-colors hover:text-[#F3F5F7]">
+                      Gallery
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Streaming & Booking */}
+              <div className="lg:col-span-4">
+                <p className="font-mono text-[10px] tracking-[0.22em] text-[#97AED6]/70 uppercase">
+                  Listen &amp; Booking
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  {ARTIST_PROFILE.platforms.map((platform) => (
+                    <a
+                      key={platform.id}
+                      href={platform.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11px] tracking-[0.14em] text-[#97AED6] uppercase transition-colors hover:border-white/30 hover:text-[#F3F5F7]"
+                    >
+                      {platform.name}
+                      <ArrowUpRight className="h-3 w-3 opacity-75" />
+                    </a>
+                  ))}
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => jumpToBooking('event')}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    Booking &amp; Inquiries
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTrack(UNREQUITED_LOVE_TRACKS[0])}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-[11px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-white/35"
+                  >
+                    <Disc3 className="h-3.5 w-3.5 text-[#E86D7A]" />
+                    Spin Record
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 font-mono text-[11px] tracking-[0.16em] text-[#97AED6]/70 uppercase">
+              <span>© 2026 Kerls</span>
+              <a
+                href="#top"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F3F5F7]"
+              >
+                Back to Top
+                <ArrowUp className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </footer>
+
+        <AudioDock
+          track={currentTrack}
+          isPlaying={isPlaying}
+          audioEnergyRef={audioEnergyRef}
+          audioElementRef={audioElementRef}
+          onTogglePlay={handleTogglePlay}
+          onPrev={() => handleStepTrack(-1)}
+          onNext={() => handleStepTrack(1)}
+          onEnded={() => handleStepTrack(1)}
+        />
+
+        <VideoScreeningDialog
+          track={screeningTrack}
+          onClose={() => setScreeningTrack(null)}
+          onPlayFullAudio={handleSelectTrack}
+        />
+
+        {/* Minimal floating Back to Top button in bottom-right edge */}
+        <AnimatePresence>
+          {showBackToTop && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.92 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Back to top"
+              className="fixed right-4 bottom-24 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#060E20]/85 text-[#97AED6] shadow-lg backdrop-blur-md transition-colors hover:border-white/35 hover:text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF] lg:right-6 lg:bottom-6"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;

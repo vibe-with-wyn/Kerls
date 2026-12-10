@@ -1,0 +1,629 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Calendar as CalendarIcon,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Mail,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Send,
+} from 'lucide-react';
+import { ARTIST_PROFILE } from '../data/catalog';
+
+export type InquiryKind = 'event' | 'collab' | 'sync' | 'press';
+
+interface ContactBookingSectionProps {
+  selectedKind: InquiryKind;
+  onChangeKind: (kind: InquiryKind) => void;
+}
+
+const INQUIRY_LABELS: Record<InquiryKind, string> = {
+  event: 'Live Show / Event',
+  collab: 'Feature / Studio Collab',
+  sync: 'Sync / Licensing',
+  press: 'Press / Interview',
+};
+
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const MANAGEMENT_EMAIL = 'kerls.music@dranoelbeatz.example';
+
+function toIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatReadableDate(iso: string): string {
+  if (!iso) return 'Flexible / TBD';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export function ContactBookingSection({
+  selectedKind,
+  onChangeKind,
+}: ContactBookingSectionProps) {
+  const today = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+  const todayIso = useMemo(() => toIsoDate(today), [today]);
+
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [dateFlexible, setDateFlexible] = useState(false);
+
+  const [replyMethod, setReplyMethod] = useState<'email' | 'phone'>('email');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [callWindow, setCallWindow] = useState('Afternoon (1 PM – 5 PM)');
+  const [contextField, setContextField] = useState('');
+  const [scopeOption, setScopeOption] = useState('Solo Set (30–45 min)');
+  const [budgetRange, setBudgetRange] = useState('To Be Discussed');
+  const [message, setMessage] = useState('');
+
+  const [copied, setCopied] = useState(false);
+  const [briefCopied, setBriefCopied] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setSubmitted(false);
+    if (selectedKind === 'event') {
+      setScopeOption('Solo Set (30–45 min)');
+    } else if (selectedKind === 'collab') {
+      setScopeOption('Guest Verse / Vocal Feature');
+    } else if (selectedKind === 'sync') {
+      setScopeOption('Brand / Commercial Campaign');
+    } else {
+      setScopeOption('Interview / Podcast');
+    }
+  }, [selectedKind]);
+
+  const calendarDays = useMemo(() => {
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    const startOffset = firstOfMonth.getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    const cells: Array<{ day: number | null; iso: string | null; isPast: boolean }> = [];
+    for (let i = 0; i < startOffset; i++) {
+      cells.push({ day: null, iso: null, isPast: true });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cellDate = new Date(viewYear, viewMonth, d);
+      cells.push({
+        day: d,
+        iso: toIsoDate(cellDate),
+        isPast: cellDate < today,
+      });
+    }
+    return cells;
+  }, [viewYear, viewMonth, today]);
+
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const canGoPrevMonth =
+    viewYear > today.getFullYear() ||
+    (viewYear === today.getFullYear() && viewMonth > today.getMonth());
+
+  const stepMonth = (delta: -1 | 1) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    if (
+      next.getFullYear() < today.getFullYear() ||
+      (next.getFullYear() === today.getFullYear() && next.getMonth() < today.getMonth())
+    ) {
+      return;
+    }
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const handleSelectCalendarDate = (iso: string) => {
+    setSelectedDate(iso);
+    setDateFlexible(false);
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(MANAGEMENT_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const buildBriefText = () => {
+    const label = INQUIRY_LABELS[selectedKind];
+    return [
+      `Inquiry: ${label}`,
+      `From: ${name}`,
+      `Preferred Contact: ${replyMethod === 'phone' ? `Phone Call (${phone})` : `Email (${email})`}`,
+      replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
+      contextField
+        ? `${selectedKind === 'event' ? 'City / Venue' : 'Organization / Link'}: ${contextField}`
+        : null,
+      `Date: ${dateFlexible ? 'Flexible / TBD' : formatReadableDate(selectedDate)}`,
+      `Format / Scope: ${scopeOption}`,
+      selectedKind === 'event' || selectedKind === 'sync' ? `Budget: ${budgetRange}` : null,
+      '',
+      message,
+    ]
+      .filter((line): line is string => line !== null)
+      .join('\n');
+  };
+
+  const buildMailtoHref = () => {
+    const label = INQUIRY_LABELS[selectedKind];
+    const subject = `[${label}] ${name}${contextField ? ` · ${contextField}` : ''}`;
+    return `mailto:${MANAGEMENT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+      buildBriefText()
+    )}`;
+  };
+
+  const handleCopyBrief = async () => {
+    try {
+      await navigator.clipboard.writeText(buildBriefText());
+      setBriefCopied(true);
+      window.setTimeout(() => setBriefCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
+    if (!name.trim() || !hasContact || !message.trim()) return;
+    setSubmitted(true);
+  };
+
+  const dateDisplay = dateFlexible
+    ? 'Flexible Date'
+    : selectedDate
+      ? formatReadableDate(selectedDate)
+      : 'Select on calendar';
+
+  return (
+    <section
+      id="booking"
+      className="relative mx-auto w-full max-w-7xl px-6 py-24 lg:px-10"
+    >
+      <div className="flex flex-col justify-between gap-4 border-b border-white/12 pb-8 md:flex-row md:items-end">
+        <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
+          Booking &amp; <span className="italic text-[#E86D7A]">Inquiries</span>
+        </h2>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#97AED6] uppercase">
+            <MapPin className="h-3.5 w-3.5 text-[#E86D7A]" />
+            {ARTIST_PROFILE.origin}
+          </span>
+          <span className="text-white/20">·</span>
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[11px] text-[#F3F5F7] transition-colors hover:border-white/35"
+          >
+            {copied ? <Check className="h-3 w-3 text-[#3D7EFF]" /> : <Copy className="h-3 w-3 text-[#97AED6]" />}
+            {copied ? 'Copied' : MANAGEMENT_EMAIL}
+          </button>
+        </div>
+      </div>
+
+      {/* Balanced 5/7 vertically aligned booking grid */}
+      <div className="mt-12 grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
+        {/* Left: Compact Monthly Date Picker */}
+        <div className="lg:col-span-5">
+          <div className="flex h-full flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-6 shadow-2xl sm:p-7">
+            <div>
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2.5 text-[#F3F5F7]">
+                  <CalendarIcon className="h-4 w-4 text-[#E86D7A]" />
+                  <span className="font-serif text-2xl italic sm:text-[1.75rem]">
+                    {monthLabel}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(-1)}
+                    disabled={!canGoPrevMonth}
+                    aria-label="Previous month"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(1)}
+                    aria-label="Next month"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-7 gap-1.5 text-center font-mono text-[11px] tracking-[0.16em] text-[#97AED6]/75 uppercase">
+                {WEEKDAYS.map((day) => (
+                  <div key={day} className="py-2">
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="mt-1 grid grid-cols-7 gap-x-1.5 gap-y-2.5"
+                role="grid"
+                aria-label={`Calendar for ${monthLabel}`}
+              >
+                {calendarDays.map((cell, index) => {
+                  if (!cell.day || !cell.iso) {
+                    return <div key={`empty-${index}`} className="mx-auto h-11 w-11 sm:h-12 sm:w-12" />;
+                  }
+
+                  const isSelected = !dateFlexible && selectedDate === cell.iso;
+                  const isToday = cell.iso === todayIso;
+
+                  return (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      disabled={cell.isPast}
+                      onClick={() => handleSelectCalendarDate(cell.iso!)}
+                      aria-pressed={isSelected}
+                      aria-label={formatReadableDate(cell.iso)}
+                      className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full font-mono text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF] sm:h-12 sm:w-12 ${
+                        cell.isPast
+                          ? 'cursor-not-allowed text-white/15'
+                          : isSelected
+                            ? 'bg-[#C83E4D] font-semibold text-white shadow-md'
+                            : isToday
+                              ? 'border border-[#3D7EFF]/70 font-medium text-[#F3F5F7] hover:bg-white/10'
+                              : 'text-[#97AED6] hover:bg-white/10 hover:text-[#F3F5F7]'
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-5">
+              <span className="font-mono text-sm text-[#F3F5F7]">{dateDisplay}</span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFlexible((prev) => !prev);
+                  if (!dateFlexible) setSelectedDate('');
+                }}
+                aria-pressed={dateFlexible}
+                className={`rounded-full border px-4 py-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${
+                  dateFlexible
+                    ? 'border-[#3D7EFF] bg-[#3D7EFF]/20 text-[#F3F5F7]'
+                    : 'border-white/15 bg-white/5 text-[#97AED6] hover:border-white/30 hover:text-white'
+                }`}
+              >
+                Flexible Date
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Lean Form with Modern Animated Select Dropdowns */}
+        <div className="lg:col-span-7">
+          <div className="flex h-full flex-col justify-center rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/80 via-[#060E20]/95 to-[#030814] p-6 shadow-2xl sm:p-8">
+            {submitted ? (
+              <div className="rounded-2xl border border-[#3D7EFF]/35 bg-[#10244E]/75 p-6">
+                <p className="font-serif text-3xl italic text-[#F3F5F7]">
+                  {replyMethod === 'phone' ? `Callback request ready for ${name}` : `Inquiry ready for ${name}`}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#97AED6]">
+                  {INQUIRY_LABELS[selectedKind]} · {dateDisplay}
+                  {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
+                  {contextField ? ` · ${contextField}` : ''}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <a
+                    href={buildMailtoHref()}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-6 py-3 text-xs font-semibold tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b]"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    Send via Email App
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyBrief}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-medium text-[#F3F5F7] transition-colors hover:border-white/35"
+                  >
+                    {briefCopied ? <Check className="h-3.5 w-3.5 text-[#3D7EFF]" /> : <Copy className="h-3.5 w-3.5" />}
+                    {briefCopied ? 'Copied' : 'Copy Details'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-xs font-medium text-[#97AED6] transition-colors hover:border-white/35 hover:text-[#F3F5F7]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/80 uppercase">
+                    Preferred Contact
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Preferred contact method"
+                    className="inline-flex rounded-full border border-white/15 bg-[#030814]/80 p-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setReplyMethod('email')}
+                      aria-pressed={replyMethod === 'email'}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                        replyMethod === 'email'
+                          ? 'bg-[#F3F5F7] text-[#060E20]'
+                          : 'text-[#97AED6] hover:text-white'
+                      }`}
+                    >
+                      <Mail className="h-3 w-3" />
+                      Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReplyMethod('phone')}
+                      aria-pressed={replyMethod === 'phone'}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                        replyMethod === 'phone'
+                          ? 'bg-[#C83E4D] text-white'
+                          : 'text-[#97AED6] hover:text-white'
+                      }`}
+                    >
+                      <Phone className="h-3 w-3" />
+                      Phone Call
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="booking-name" className="block text-xs font-medium text-[#97AED6]">
+                      Name *
+                    </label>
+                    <input
+                      id="booking-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                    />
+                  </div>
+
+                  {replyMethod === 'phone' ? (
+                    <div>
+                      <label htmlFor="booking-phone" className="block text-xs font-medium text-[#97AED6]">
+                        Phone / Viber / WhatsApp *
+                      </label>
+                      <input
+                        id="booking-phone"
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+63 9XX XXX XXXX"
+                        className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label htmlFor="booking-email" className="block text-xs font-medium text-[#97AED6]">
+                        Email *
+                      </label>
+                      <input
+                        id="booking-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@domain.com"
+                        className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="booking-kind" className="block text-xs font-medium text-[#97AED6]">
+                      Inquiry Type
+                    </label>
+                    <select
+                      id="booking-kind"
+                      name="inquiryType"
+                      value={selectedKind}
+                      onChange={(e) => onChangeKind(e.target.value as InquiryKind)}
+                      className="kerls-select mt-1.5"
+                    >
+                      <option value="event">Live Show / Event</option>
+                      <option value="collab">Feature / Studio Collab</option>
+                      <option value="sync">Sync / Licensing</option>
+                      <option value="press">Press / Interview</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="booking-context" className="block text-xs font-medium text-[#97AED6]">
+                      {selectedKind === 'event'
+                        ? 'City & Venue'
+                        : selectedKind === 'collab'
+                          ? 'Demo or Social Link'
+                          : 'Brand / Publication'}
+                    </label>
+                    <input
+                      id="booking-context"
+                      type={selectedKind === 'collab' ? 'url' : 'text'}
+                      value={contextField}
+                      onChange={(e) => setContextField(e.target.value)}
+                      placeholder={
+                        selectedKind === 'event'
+                          ? 'e.g. Cagayan de Oro / Manila'
+                          : selectedKind === 'collab'
+                            ? 'https://...'
+                            : 'e.g. Publication or Brand'
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="booking-scope" className="block text-xs font-medium text-[#97AED6]">
+                      {selectedKind === 'event'
+                        ? 'Event Format & Setup'
+                        : selectedKind === 'collab'
+                          ? 'Collaboration Type'
+                          : selectedKind === 'sync'
+                            ? 'Usage Scope'
+                            : 'Interview Format'}
+                    </label>
+                    <select
+                      id="booking-scope"
+                      name="scope"
+                      value={scopeOption}
+                      onChange={(e) => setScopeOption(e.target.value)}
+                      className="kerls-select mt-1.5"
+                    >
+                      {selectedKind === 'event' && (
+                        <>
+                          <option>Solo Set (30–45 min)</option>
+                          <option>Acoustic / Intimate Set</option>
+                          <option>Festival / Concert Showcase</option>
+                          <option>Private / Corporate Event</option>
+                        </>
+                      )}
+                      {selectedKind === 'collab' && (
+                        <>
+                          <option>Guest Verse / Vocal Feature</option>
+                          <option>Songwriting / Topline</option>
+                          <option>Full Co-Production</option>
+                        </>
+                      )}
+                      {selectedKind === 'sync' && (
+                        <>
+                          <option>Brand / Commercial Campaign</option>
+                          <option>Film / Documentary</option>
+                          <option>Social / Editorial Video</option>
+                        </>
+                      )}
+                      {selectedKind === 'press' && (
+                        <>
+                          <option>Interview / Podcast</option>
+                          <option>Feature Story / Review</option>
+                          <option>Live Acoustic Session</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
+                  {replyMethod === 'phone' ? (
+                    <div>
+                      <label htmlFor="booking-call-time" className="block text-xs font-medium text-[#97AED6]">
+                        Best Time to Call
+                      </label>
+                      <select
+                        id="booking-call-time"
+                        name="callWindow"
+                        value={callWindow}
+                        onChange={(e) => setCallWindow(e.target.value)}
+                        className="kerls-select mt-1.5"
+                      >
+                        <option>Morning (9 AM – 12 PM)</option>
+                        <option>Afternoon (1 PM – 5 PM)</option>
+                        <option>Evening (6 PM – 9 PM)</option>
+                        <option>Flexible / Anytime</option>
+                      </select>
+                    </div>
+                  ) : (
+                    (selectedKind === 'event' || selectedKind === 'sync') && (
+                      <div>
+                        <label htmlFor="booking-budget" className="block text-xs font-medium text-[#97AED6]">
+                          Estimated Budget
+                        </label>
+                        <select
+                          id="booking-budget"
+                          name="budget"
+                          value={budgetRange}
+                          onChange={(e) => setBudgetRange(e.target.value)}
+                          className="kerls-select mt-1.5"
+                        >
+                          <option>To Be Discussed</option>
+                          <option>Under ₱15,000</option>
+                          <option>₱15,000 – ₱35,000</option>
+                          <option>₱35,000 – ₱75,000</option>
+                          <option>₱75,000+</option>
+                        </select>
+                      </div>
+                    )
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="booking-message" className="block text-xs font-medium text-[#97AED6]">
+                    Notes *
+                  </label>
+                  <textarea
+                    id="booking-message"
+                    required
+                    rows={3}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Share timing, sound setup, or project details..."
+                    className="mt-1.5 w-full resize-none rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                  <span className="font-mono text-[11px] text-[#97AED6]">
+                    Date: <span className="text-[#F3F5F7]">{dateDisplay}</span>
+                  </span>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-6 py-2.5 text-xs font-semibold tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    Prepare Inquiry
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
