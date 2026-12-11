@@ -192,20 +192,20 @@ export function App() {
 
           <StudioVaultSection />
 
-          {/* Client Preview Switcher for Comparing Both Song Experience Concepts */}
+          {/* Listening Experience View Switcher */}
           <div className="relative z-20 mx-auto max-w-7xl px-6 pt-14 md:-mb-12 lg:px-10">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#0A1838]/70 px-4 py-3 backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#060E20]/75 px-4 py-2.5 backdrop-blur-md">
               <div className="flex items-center gap-2.5">
-                <Disc3 className="h-4 w-4 text-[#3D7EFF]" />
-                <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6] uppercase">
-                  Music Experience Preview
+                <Disc3 className="h-3.5 w-3.5 text-[#97AED6]/80" />
+                <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/85 uppercase">
+                  Listening Room View
                 </span>
               </div>
 
               <div
                 role="tablist"
-                aria-label="Choose song player presentation option"
-                className="inline-flex rounded-full border border-white/15 bg-[#060E20]/85 p-1"
+                aria-label="Choose listening room presentation option"
+                className="inline-flex rounded-full border border-white/12 bg-[#040916]/90 p-1"
               >
                 <button
                   type="button"
@@ -214,11 +214,11 @@ export function App() {
                   onClick={() => setMusicStageOption('wall')}
                   className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
                     musicStageOption === 'wall'
-                      ? 'bg-[#F3F5F7] text-[#060E20]'
-                      : 'text-[#97AED6] hover:text-[#F3F5F7]'
+                      ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                      : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
                   }`}
                 >
-                  Option 1 · 3D Record Wall
+                  Record Wall
                 </button>
                 <button
                   type="button"
@@ -227,11 +227,11 @@ export function App() {
                   onClick={() => setMusicStageOption('lounge')}
                   className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
                     musicStageOption === 'lounge'
-                      ? 'bg-[#3D7EFF] text-white'
-                      : 'text-[#97AED6] hover:text-[#F3F5F7]'
+                      ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                      : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
                   }`}
                 >
-                  Option 2 · Listening Lounge
+                  Studio Lounge
                 </button>
               </div>
             </div>

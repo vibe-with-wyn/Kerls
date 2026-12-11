@@ -24,28 +24,28 @@ const SPINE_COLORS: Record<string, string> = {
   'can-you': '#97AED6',
   ngano: '#D98A4E',
   confession: '#C83E4D',
-  anino: '#3D7EFF',
-  impostor: '#7E8BA3',
-  pero: '#D98A4E',
-  tanggap: '#C83E4D',
+  'ill-give-you': '#5B8CFF',
   u: '#97AED6',
-  hindi: '#E86D7A',
-  selfish: '#4C76C9',
+  feather: '#D98A4E',
+  tanggap: '#E05263',
+  anino: '#3D7EFF',
+  'di-makausad': '#7C93BC',
+  selfish: '#C83E4D',
 };
 
 const WINDOW_STARS = [
-  { cx: 208, cy: 122, r: 1.2, dur: '3.4s', delay: '0s', color: '#F3F5F7' },
-  { cx: 224, cy: 148, r: 0.9, dur: '4.2s', delay: '0.8s', color: '#97AED6' },
-  { cx: 242, cy: 118, r: 1.4, dur: '3.8s', delay: '1.4s', color: '#F3F5F7' },
-  { cx: 215, cy: 182, r: 1.0, dur: '4.6s', delay: '0.4s', color: '#D7E0F0' },
-  { cx: 238, cy: 168, r: 1.1, dur: '3.2s', delay: '1.9s', color: '#97AED6' },
-  { cx: 248, cy: 206, r: 0.85, dur: '4.4s', delay: '1.1s', color: '#F3F5F7' },
-  { cx: 210, cy: 214, r: 1.15, dur: '3.9s', delay: '2.2s', color: '#97AED6' },
-  { cx: 270, cy: 156, r: 1.25, dur: '3.5s', delay: '0.6s', color: '#F3F5F7' },
-  { cx: 306, cy: 164, r: 0.95, dur: '4.3s', delay: '1.6s', color: '#97AED6' },
-  { cx: 278, cy: 196, r: 1.1, dur: '3.7s', delay: '2.5s', color: '#D7E0F0' },
-  { cx: 308, cy: 208, r: 1.3, dur: '4.1s', delay: '0.9s', color: '#F3F5F7' },
-  { cx: 294, cy: 178, r: 0.85, dur: '4.8s', delay: '1.3s', color: '#97AED6' },
+  { cx: 194, cy: 124, r: 1.45, dur: '2.6s', delay: '-0.4s', color: '#FFFFFF' },
+  { cx: 212, cy: 146, r: 1.15, dur: '3.3s', delay: '-1.8s', color: '#B8CCEE' },
+  { cx: 201, cy: 158, r: 1.3, dur: '2.9s', delay: '-1.1s', color: '#F3F5F7' },
+  { cx: 218, cy: 126, r: 1.05, dur: '3.7s', delay: '-2.4s', color: '#97AED6' },
+  { cx: 193, cy: 184, r: 1.35, dur: '2.5s', delay: '-0.9s', color: '#FFFFFF' },
+  { cx: 214, cy: 196, r: 1.1, dur: '3.4s', delay: '-2.1s', color: '#D7E0F0' },
+  { cx: 199, cy: 214, r: 1.4, dur: '3.0s', delay: '-1.5s', color: '#B8CCEE' },
+  { cx: 238, cy: 156, r: 1.25, dur: '2.7s', delay: '-0.6s', color: '#FFFFFF' },
+  { cx: 261, cy: 158, r: 1.05, dur: '3.5s', delay: '-2.6s', color: '#97AED6' },
+  { cx: 241, cy: 186, r: 1.45, dur: '2.8s', delay: '-1.3s', color: '#F3F5F7' },
+  { cx: 259, cy: 204, r: 1.2, dur: '3.2s', delay: '-0.2s', color: '#D7E0F0' },
+  { cx: 244, cy: 216, r: 1.1, dur: '3.6s', delay: '-1.9s', color: '#97AED6' },
 ];
 
 interface PoseKeyframe {
@@ -92,7 +92,7 @@ const CHILL_POSE: PoseKeyframe = {
 
 // Deep athletic squat matching reference frames f_007 - f_013
 const CROUCH_HEAD_OFF_POSE: PoseKeyframe = {
-  charX: 466,
+  charX: 463,
   facing: 1,
   hipX: -18,
   hipY: -64,
@@ -104,7 +104,7 @@ const CROUCH_HEAD_OFF_POSE: PoseKeyframe = {
   frontAnkleX: 10,
   frontAnkleY: -17,
   frontFootDeg: 21,
-  frontWristX: 44,
+  frontWristX: 46,
   frontWristY: -82,
   frontElbowBend: -1,
   backWristX: 18,
@@ -114,10 +114,10 @@ const CROUCH_HEAD_OFF_POSE: PoseKeyframe = {
 
 const CROUCH_SHELF_DROP_POSE: PoseKeyframe = {
   ...CROUCH_HEAD_OFF_POSE,
-  frontWristX: 62,
+  frontWristX: 64,
   frontWristY: -90, // holding vinyl right up to platter front-left rim (f_011)
-  backWristX: -48,
-  backWristY: -137, // exact pixel contact (418, 213) placing headphones onto shelf top (384, 196)
+  backWristX: -45,
+  backWristY: -143, // exact pixel contact (418, 207) placing headphones onto shelf top (384, 190)
   backElbowBend: -0.85,
 };
 
@@ -690,9 +690,9 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       const elapsed = (now - start) / 1000;
 
       if (elapsed < 1.25) {
-        // 0.00 - 1.25s: Walk from STUDIO door (x=135) to deck spot (x=466) wearing headphones
+        // 0.00 - 1.25s: Walk from STUDIO door (x=135) to deck spot (x=463) wearing headphones
         const p = elapsed / 1.25;
-        const x = lerp(135, 466, p);
+        const x = lerp(135, 463, p);
         const pose = makeWalkPose(x, elapsed / 0.65, 1);
         applySceneFrame(pose, {
           headphonesLocation: 'head',
@@ -702,7 +702,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       } else if (elapsed < 1.75) {
         // 1.25 - 1.75s: Squat; back arm lifts headphones off cap, front arm brings out vinyl
         const p = (elapsed - 1.25) / 0.5;
-        const startStand = makeWalkPose(466, 1.25 / 0.65, 1);
+        const startStand = makeWalkPose(463, 1.25 / 0.65, 1);
         const pose = lerpPose(startStand, CROUCH_HEAD_OFF_POSE, p);
         applySceneFrame(pose, {
           headphonesLocation: p < 0.7 ? 'head' : 'back-hand',
@@ -984,6 +984,19 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
     onSelectTrack(track);
   };
 
+  const handleSwitchMode = () => {
+    const nextMode: 'A' | 'B' = activeSide === 'A' ? 'B' : 'A';
+    onFlipSide(nextMode);
+    const targetTrack = nextMode === 'A' ? SINGLES_TRACKS[0] : UNREQUITED_LOVE_TRACKS[0];
+    if (currentTrack.id === targetTrack.id) {
+      if (!isPlaying) {
+        onTogglePlay();
+      }
+    } else {
+      onSelectTrack(targetTrack);
+    }
+  };
+
   const handlePlatterPointerDown = (e: React.PointerEvent<SVGGElement>) => {
     const audio = audioElementRef.current;
     if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
@@ -1021,7 +1034,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
     }
   };
 
-  // Helper to render readable, titled vinyl jacket spines inside the 2-tier cabinet
+  // Helper to render crisp, spacious, non-overlapping vinyl jacket spines inside the 2-tier cabinet
   const renderSvgShelfRow = (
     tracks: Track[],
     startX: number,
@@ -1029,7 +1042,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
     gap: number,
     rowBottomY: number,
     spineH: number,
-    fontSize: number
+    baseFontSize: number
   ) => {
     return tracks.map((track, index) => {
       const x = startX + index * (spineW + gap);
@@ -1037,9 +1050,25 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       const isActive = track.id === currentTrack.id;
       const isHovered = hoveredTrack?.id === track.id;
       const col = SPINE_COLORS[track.id] ?? '#3D7EFF';
-      const liftY = isHovered ? -8 : isActive ? -4 : 0;
+      // Lift stays strictly inside the 9px compartment headroom so spines never cross shelf dividers
+      const liftY = isHovered ? -5.5 : isActive ? -3.5 : 0;
       const centerX = x + spineW / 2;
-      const textCenterY = topY + spineH / 2 + (isActive ? 4 : 2);
+
+      const label = track.title.toUpperCase();
+      // Reserve top 13px exclusively for the color cap & active ♪ note so text never collides with ♪
+      const safeTopPad = isActive ? 14.5 : 7.5;
+      const safeBottomPad = 4.5;
+      const availableTextLen = spineH - safeTopPad - safeBottomPad;
+      const textCenterY = topY + safeTopPad + availableTextLen / 2;
+
+      const scaledFontSize =
+        label.length >= 12
+          ? baseFontSize * 0.85
+          : label.length >= 10
+            ? baseFontSize * 0.92
+            : baseFontSize;
+
+      const needsCompress = label.length >= 11;
 
       return (
         <g
@@ -1060,62 +1089,71 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           }}
           className="cursor-pointer focus:outline-none"
         >
-          {/* Hit area covering lifted travel */}
+          {/* Hit area */}
           <rect
             x={x - gap / 2}
-            y={topY - 10}
+            y={topY - 8}
             width={spineW + gap}
-            height={spineH + 12}
+            height={spineH + 10}
             fill="transparent"
           />
           <g
             style={{
               transform: `translateY(${liftY}px)`,
-              transition: 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
+              transition: 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            {/* Vinyl Jacket Spine Body */}
+            {/* Clean Jacket Spine Surface */}
             <rect
               x={x}
               y={topY}
               width={spineW}
               height={spineH}
-              rx={1.4}
-              fill={isActive ? '#172954' : isHovered ? '#132246' : '#0C152C'}
-              stroke={isActive || isHovered ? col : 'rgba(151,174,214,0.22)'}
-              strokeWidth={isActive ? 1.2 : 0.75}
+              rx={1.8}
+              fill={isActive ? '#162850' : isHovered ? '#122142' : '#0B1328'}
+              stroke={isActive || isHovered ? col : 'rgba(151,174,214,0.2)'}
+              strokeWidth={isActive ? 1.15 : 0.75}
             />
-            {/* Top Pressing Color Band */}
-            <rect x={x + 0.8} y={topY + 0.8} width={spineW - 1.6} height={3.4} rx={0.8} fill={col} />
+            {/* Top Pressing Color Accent Cap */}
+            <rect
+              x={x + 1.2}
+              y={topY + 1.2}
+              width={spineW - 2.4}
+              height={2.8}
+              rx={1}
+              fill={col}
+            />
 
-            {/* Music Note Symbol on Active Spine */}
+            {/* Isolated Active Music Note Symbol at Top of Spine */}
             {isActive && (
               <text
                 x={centerX}
-                y={topY + 11.5}
+                y={topY + 11.2}
                 textAnchor="middle"
-                fill="#F3F5F7"
-                fontSize="7.5"
+                fill="#FFFFFF"
+                fontSize="7.2"
                 fontWeight="700"
               >
                 ♪
               </text>
             )}
 
-            {/* Vertical Printed Song Title Along Spine */}
+            {/* Crisp Sans-Serif Vertical Song Title (zero overlap with note or border) */}
             <text
               x={centerX}
               y={textCenterY}
               textAnchor="middle"
               dominantBaseline="central"
               transform={`rotate(-90 ${centerX} ${textCenterY})`}
-              fill={isActive || isHovered ? '#FFFFFF' : '#C9D7F0'}
-              fontSize={fontSize}
-              fontFamily="JetBrains Mono, monospace"
-              fontWeight="600"
-              letterSpacing="0.3"
+              fill={isActive || isHovered ? '#FFFFFF' : '#DCE6F7'}
+              fontSize={scaledFontSize}
+              fontFamily="'Plus Jakarta Sans', sans-serif"
+              fontWeight={isActive ? '700' : '600'}
+              letterSpacing="0.35"
+              textLength={needsCompress ? availableTextLen - 2 : undefined}
+              lengthAdjust={needsCompress ? 'spacingAndGlyphs' : undefined}
             >
-              {track.title.toUpperCase()}
+              {label}
             </text>
           </g>
         </g>
@@ -1176,7 +1214,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
           <button
             type="button"
-            onClick={() => onFlipSide(activeSide === 'A' ? 'B' : 'A')}
+            onClick={handleSwitchMode}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D]/70 hover:bg-[#C83E4D]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#E86D7A]" />
@@ -1202,8 +1240,8 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
           </div>
         </div>
 
-        {/* Unified 960x400 Vector Room Canvas (guarantees 1:1 perspective & contact geometry at all viewport widths) */}
-        <div className="relative w-full overflow-hidden pt-2 sm:pt-6">
+        {/* Unified 960x400 Vector Room Canvas (translate="no" protects OPM/Bisaya titles from browser auto-translate) */}
+        <div translate="no" className="notranslate relative w-full overflow-hidden pt-2 sm:pt-6">
           <svg
             viewBox="0 0 960 400"
             className="block h-auto w-full select-none"
@@ -1237,7 +1275,13 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 <rect x="850" y="70" width="76" height="92" rx="1.5" />
               </clipPath>
               <clipPath id="window-clip">
-                <rect x="196" y="106" width="126" height="128" />
+                <rect x="184" y="112" width="86" height="116" />
+              </clipPath>
+              <clipPath id="shelf-top-clip">
+                <rect x="291" y="215" width="150" height="61" />
+              </clipPath>
+              <clipPath id="shelf-bottom-clip">
+                <rect x="291" y="282" width="150" height="63" />
               </clipPath>
               <clipPath id="platter-label-clip">
                 <circle cx="0" cy="0" r="22" />
@@ -1275,23 +1319,23 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               <circle cx="50" cy="274" r="3.4" fill="#97AED6" />
             </g>
 
-            {/* 2. Starry Night Window with Moon & Calm Twinkling Stars */}
+            {/* 2. Starry Night Window with Moon & Smoothly Blinking Stars (cleanly left of shelf) */}
             <g aria-hidden="true">
               <rect
-                x="192"
-                y="102"
-                width="134"
-                height="136"
+                x="180"
+                y="108"
+                width="94"
+                height="124"
                 fill="#030713"
                 stroke="#0B152C"
                 strokeWidth="4"
               />
               <g clipPath="url(#window-clip)">
-                {/* Soft Moon Glow + Crescent/Full Moon */}
-                <circle cx="290" cy="128" r="18" fill="rgba(151,174,214,0.08)" />
-                <circle cx="290" cy="128" r="10" fill="#EAEFF6" opacity="0.9" />
+                {/* Soft Moon Halo + Moon */}
+                <circle cx="251" cy="131" r="15" fill="rgba(151,174,214,0.09)" />
+                <circle cx="251" cy="131" r="8.5" fill="#EAEFF6" opacity="0.92" />
 
-                {/* Calm Twinkling Night Sky Stars */}
+                {/* Smoothly Blinking Night Sky Stars */}
                 {WINDOW_STARS.map((star, idx) => (
                   <circle
                     key={idx}
@@ -1309,24 +1353,30 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                   />
                 ))}
 
-                {/* Two delicate 4-point starlight sparkles */}
+                {/* Delicate 4-Point Blinking Starlight Sparkles */}
                 <path
-                  d="M 228 132 L 229 135 L 232 136 L 229 137 L 228 140 L 227 137 L 224 136 L 227 135 Z"
-                  fill="#F3F5F7"
+                  d="M 206 135 L 207 138 L 210 139 L 207 140 L 206 143 L 205 140 L 202 139 L 205 138 Z"
+                  fill="#FFFFFF"
                   className="kerls-window-star"
-                  style={{ '--star-dur': '4.4s', '--star-delay': '0.5s' } as React.CSSProperties}
+                  style={{ '--star-dur': '2.9s', '--star-delay': '-0.7s' } as React.CSSProperties}
                 />
                 <path
-                  d="M 274 176 L 274.8 178.2 L 277 179 L 274.8 179.8 L 274 182 L 273.2 179.8 L 271 179 L 273.2 178.2 Z"
+                  d="M 248 176 L 248.9 178.5 L 251.5 179.4 L 248.9 180.3 L 248 182.8 L 247.1 180.3 L 244.5 179.4 L 247.1 178.5 Z"
+                  fill="#D7E0F0"
+                  className="kerls-window-star"
+                  style={{ '--star-dur': '3.4s', '--star-delay': '-2.0s' } as React.CSSProperties}
+                />
+                <path
+                  d="M 205 198 L 205.8 200.2 L 208 201 L 205.8 201.8 L 205 204 L 204.2 201.8 L 202 201 L 204.2 200.2 Z"
                   fill="#97AED6"
                   className="kerls-window-star"
-                  style={{ '--star-dur': '3.9s', '--star-delay': '1.7s' } as React.CSSProperties}
+                  style={{ '--star-dur': '3.1s', '--star-delay': '-1.2s' } as React.CSSProperties}
                 />
               </g>
               {/* Window Mullion Bars (4-pane cross) */}
-              <rect x="257" y="104" width="4" height="132" fill="#081022" />
-              <rect x="194" y="168" width="130" height="3.5" fill="#081022" />
-              <line x1="194" y1="236" x2="324" y2="236" stroke="#030712" strokeWidth="3" />
+              <rect x="225" y="110" width="3.5" height="120" fill="#081022" />
+              <rect x="182" y="168" width="90" height="3.5" fill="#081022" />
+              <line x1="180" y1="231" x2="274" y2="231" stroke="#030712" strokeWidth="3" />
             </g>
 
             {/* 3. Three Taped Studio Wall Cover Posters (Kerls Artwork) */}
@@ -1394,10 +1444,10 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
               ))}
             </g>
 
-            {/* 5. Hoverable 2-Tier Vinyl Record Shelf Cabinet (x = 298..444, y = 216..350) */}
+            {/* 5. Clean, High-Legibility 2-Tier Vinyl Record Shelf Cabinet (x = 286..446, y = 210..350) */}
             <g>
-              {/* Floating Track Preview Pill right above Shelf (Music Note icon instead of circle) */}
-              <g transform="translate(371, 176)">
+              {/* Floating Track Preview Pill right above Shelf */}
+              <g transform="translate(366, 168)">
                 <rect
                   x="-78"
                   y="-12"
@@ -1427,9 +1477,9 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                   y="2.8"
                   fill="#F3F5F7"
                   fontSize="8.5"
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="'Plus Jakarta Sans', sans-serif"
                   fontWeight="600"
-                  letterSpacing="0.8"
+                  letterSpacing="0.7"
                 >
                   {inspectedTrack.title.toUpperCase()}
                 </text>
@@ -1437,51 +1487,117 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
               {/* Cabinet Outer Frame */}
               <rect
-                x="298"
-                y="216"
-                width="146"
-                height="134"
-                rx="2"
+                x="286"
+                y="210"
+                width="160"
+                height="140"
+                rx="2.5"
                 fill="#070C18"
                 stroke="rgba(255,255,255,0.14)"
                 strokeWidth="1.2"
               />
 
-              {/* Top Tier Compartment (Singles — Clearly Titled Jackets) */}
-              <rect x="303" y="221" width="136" height="58" fill="#03060E" />
-              {/* Subtle Tier Divider Tab */}
-              <g aria-hidden="true">
-                <rect x="306" y="227" width="12" height="51" rx="1" fill="#091226" />
-                <text
-                  x="312"
-                  y="252.5"
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  transform="rotate(-90 312 252.5)"
-                  fill="#7F95BE"
-                  fontSize="5.4"
-                  fontFamily="JetBrains Mono, monospace"
-                  letterSpacing="1"
-                >
-                  SINGLES
-                </text>
-              </g>
-              {renderSvgShelfRow(SINGLES_TRACKS, 323, 24, 5, 278, 54, 6.4)}
-              {/* Angled Collector Sleeve Bookend on Right of Top Shelf */}
-              <g aria-hidden="true" opacity="0.45">
-                <polygon points="409,278 418,278 429,232 420,232" fill="#182749" />
-                <rect x="431" y="238" width="5" height="40" rx="1" fill="#111C36" />
+              {/* Top Tier Compartment (Singles — Consistent 16.5px Spines + Placeholder Vinyl Sleeves) */}
+              <rect
+                x="291"
+                y="215"
+                width="150"
+                height="61"
+                rx="1"
+                fill="#03060E"
+                stroke={activeSide === 'A' ? 'rgba(61,126,255,0.28)' : 'transparent'}
+                strokeWidth="1"
+              />
+              <g clipPath="url(#shelf-top-clip)">
+                {/* Left Placeholder Vinyl Sleeves (Slots 0 & 1) */}
+                {[
+                  { slot: 0, cap: '#4C638A' },
+                  { slot: 1, cap: '#7C93BC' },
+                ].map(({ slot, cap }) => {
+                  const px = 293 + slot * 18.5;
+                  return (
+                    <g key={`ph-l-${slot}`} aria-hidden="true" opacity="0.34">
+                      <rect
+                        x={px}
+                        y={224}
+                        width={16.5}
+                        height={51}
+                        rx={1.8}
+                        fill="#091124"
+                        stroke="rgba(151,174,214,0.16)"
+                        strokeWidth={0.7}
+                      />
+                      <rect x={px + 1.2} y={225.2} width={14.1} height={2.6} rx={1} fill={cap} />
+                      <line
+                        x1={px + 8.25}
+                        y1={234}
+                        x2={px + 8.25}
+                        y2={267}
+                        stroke="rgba(151,174,214,0.18)"
+                        strokeWidth={1}
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  );
+                })}
+
+                {/* Official 3 Singles (Slots 2, 3, 4 — identical 16.5px width & typography as Album tier) */}
+                {renderSvgShelfRow(SINGLES_TRACKS, 330, 16.5, 2, 275, 52, 6.2)}
+
+                {/* Right Placeholder Vinyl Sleeves (Slots 5, 6 & 7) */}
+                {[
+                  { slot: 5, cap: '#C83E4D' },
+                  { slot: 6, cap: '#D98A4E' },
+                  { slot: 7, cap: '#5B8CFF' },
+                ].map(({ slot, cap }) => {
+                  const px = 293 + slot * 18.5;
+                  return (
+                    <g key={`ph-r-${slot}`} aria-hidden="true" opacity="0.34">
+                      <rect
+                        x={px}
+                        y={224}
+                        width={16.5}
+                        height={51}
+                        rx={1.8}
+                        fill="#091124"
+                        stroke="rgba(151,174,214,0.16)"
+                        strokeWidth={0.7}
+                      />
+                      <rect x={px + 1.2} y={225.2} width={14.1} height={2.6} rx={1} fill={cap} />
+                      <line
+                        x1={px + 8.25}
+                        y1={234}
+                        x2={px + 8.25}
+                        y2={267}
+                        stroke="rgba(151,174,214,0.18)"
+                        strokeWidth={1}
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  );
+                })}
               </g>
 
               {/* Middle Divider Shelf */}
-              <rect x="299" y="279" width="144" height="6" fill="#0E1830" />
+              <rect x="287" y="276" width="158" height="6" fill="#0F1A34" />
 
-              {/* Bottom Tier Compartment (All 8 Unrequited Love Album Jackets with Printed Titles) */}
-              <rect x="303" y="285" width="136" height="60" fill="#03060E" />
-              {renderSvgShelfRow(UNREQUITED_LOVE_TRACKS, 305.5, 14.8, 1.7, 344, 55, 5.5)}
+              {/* Bottom Tier Compartment (All 8 Unrequited Love Jackets, Cleanly Spaced & Clipped) */}
+              <rect
+                x="291"
+                y="282"
+                width="150"
+                height="63"
+                rx="1"
+                fill="#03060E"
+                stroke={activeSide === 'B' ? 'rgba(200,62,77,0.28)' : 'transparent'}
+                strokeWidth="1"
+              />
+              <g clipPath="url(#shelf-bottom-clip)">
+                {renderSvgShelfRow(UNREQUITED_LOVE_TRACKS, 293, 16.5, 2, 344, 53, 6.2)}
+              </g>
 
               {/* Studio Headphones Resting on Top of Vinyl Shelf */}
-              <g ref={headPhonesOnShelfRef} transform="translate(384, 196)" opacity="0">
+              <g ref={headPhonesOnShelfRef} transform="translate(384, 190)" opacity="0">
                 <path
                   d="M 4 17 C 4 2, 34 2, 34 17"
                   fill="none"

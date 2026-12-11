@@ -1,6 +1,6 @@
 import { MutableRefObject, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Film, Pause, Play, RefreshCw, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
+import { RefreshCw, RotateCcw } from 'lucide-react';
 import {
   ARTIST_PROFILE,
   SINGLES_TRACKS,
@@ -16,9 +16,9 @@ interface VinylTurntableStageProps {
   audioElementRef: MutableRefObject<HTMLAudioElement | null>;
   onSelectTrack: (track: Track) => void;
   onTogglePlay: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onWatchVideo: (track: Track) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onWatchVideo?: (track: Track) => void;
 }
 
 const FLOATING_NOTES = [
@@ -42,9 +42,6 @@ export function VinylTurntableStage({
   audioElementRef,
   onSelectTrack,
   onTogglePlay,
-  onPrev,
-  onNext,
-  onWatchVideo,
 }: VinylTurntableStageProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -337,51 +334,7 @@ export function VinylTurntableStage({
                   </motion.div>
                 </AnimatePresence>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={onPrev}
-                    aria-label="Previous record"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-[#97AED6] transition-colors hover:border-white/30 hover:text-white"
-                  >
-                    <SkipBack className="h-3.5 w-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onTogglePlay}
-                    aria-label={isPlaying ? `Pause ${currentTrack.title}` : `Spin ${currentTrack.title}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C83E4D] text-white shadow-md transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
-                  >
-                    {isPlaying ? (
-                      <Pause className="h-4 w-4 fill-current" />
-                    ) : (
-                      <Play className="h-4 w-4 fill-current pl-0.5" />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onNext}
-                    aria-label="Next record"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-[#97AED6] transition-colors hover:border-white/30 hover:text-white"
-                  >
-                    <SkipForward className="h-3.5 w-3.5" />
-                  </button>
-
-                  {currentTrack.videoPreviewSrc && (
-                    <button
-                      type="button"
-                      onClick={() => onWatchVideo(currentTrack)}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#C83E4D]/50 bg-[#C83E4D]/15 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:bg-[#C83E4D]"
-                    >
-                      <Film className="h-3 w-3" />
-                      Visual
-                    </button>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 font-mono text-[10px] tracking-[0.14em] text-[#97AED6]/80 uppercase">
+                <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-3.5 font-mono text-[10px] tracking-[0.14em] text-[#97AED6]/80 uppercase">
                   <RotateCcw className="h-3 w-3 text-[#E86D7A]" />
                   <span>Grab &amp; drag vinyl to rewind or scratch</span>
                 </div>

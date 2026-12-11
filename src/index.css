@@ -288,14 +288,16 @@ dialog::backdrop {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
 }
 
-/* Option 2: Calm window starlight twinkle + platter rotor spin (GPU composite-only) */
+/* Option 2: Smooth blinking night-window stars + platter rotor spin (GPU composite-only) */
 @keyframes kerls-star-twinkle {
   0%,
   100% {
-    opacity: 0.28;
+    opacity: 0.12;
+    transform: scale(0.72);
   }
   50% {
-    opacity: 0.95;
+    opacity: 1;
+    transform: scale(1.24);
   }
 }
 
@@ -310,7 +312,9 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   .kerls-window-star {
-    animation: kerls-star-twinkle var(--star-dur, 3.6s) ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kerls-star-twinkle var(--star-dur, 2.8s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
     animation-delay: var(--star-delay, 0s);
   }
 
