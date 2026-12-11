@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Fingerprint } from 'lucide-react';
+import { ArrowUpRight, Fingerprint } from 'lucide-react';
 import { ARTIST_PROFILE } from '../data/catalog';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 const CIRCUMFERENCE = 2 * Math.PI * 44;
 
-export function StudioVaultSection() {
+interface StudioVaultSectionProps {
+  onOpenJourney: () => void;
+}
+
+export function StudioVaultSection({ onOpenJourney }: StudioVaultSectionProps) {
   const prefersReducedMotion = useReducedMotion();
   const [unlocked, setUnlocked] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -94,6 +98,20 @@ export function StudioVaultSection() {
                 {ARTIST_PROFILE.collective}
               </p>
             </div>
+          </div>
+
+          <div className="mt-8">
+            <a
+              href="/journey"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenJourney();
+              }}
+              className="group inline-flex items-center gap-2.5 rounded-full border border-white/18 bg-white/[0.05] px-5 py-2.5 text-xs font-medium tracking-wide text-[#F3F5F7] transition-colors hover:border-[#E86D7A]/65 hover:bg-[#C83E4D]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+            >
+              <span>Explore Artist Journey</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#E86D7A] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
           </div>
         </MorphPiece>
 

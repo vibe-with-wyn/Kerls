@@ -214,3 +214,65 @@ export const LOOKBOOK_FRAMES: LookbookFrame[] = [
     aspect: 'square',
   },
 ];
+
+export interface JourneyChapter {
+  id: string;
+  era: string;
+  title: string;
+  narrative: string;
+  reflection: string;
+  imageSrc: string;
+  imageAlt: string;
+  featuredTrackIds: string[];
+}
+
+export const ARTIST_JOURNEY_CHAPTERS: JourneyChapter[] = [
+  {
+    id: 'cdo-roots',
+    era: 'Cagayan de Oro City',
+    title: 'Writing from quiet, lived honesty',
+    narrative:
+      'Growing up in Cagayan de Oro City gave Kerls an unhurried way of listening to the world. Before studio polish or public releases, songwriting began as a private habit—turning quiet nights, unanswered questions, and personal growth into plain, sincere words.',
+    reflection:
+      'Singing in both English and local vernacular allowed emotions to land naturally without forcing complexity.',
+    imageSrc: '/images/promo-01.webp',
+    imageAlt: 'Kerls seated along white coastal rock holding crimson roses',
+    featuredTrackIds: ['ngano'],
+  },
+  {
+    id: 'collective-craft',
+    era: 'Dranoel Beatz Collective',
+    title: 'Finding a creative home and pocket',
+    narrative:
+      'Joining forces with the Dranoel Beatz Collective transformed solitary notebook melodies into lush Alternative R&B records. Surrounded by producers and peers who understood subtle bounce and atmospheric space, Kerls began shaping his signature balance of warm chords and understated drums.',
+    reflection:
+      'Early singles like Saudade and CAN YOU established a sound built on patience, texture, and late-night intimacy.',
+    imageSrc: '/images/promo-04.webp',
+    imageAlt: 'Analog midnight portrait of Kerls standing in shallow tide',
+    featuredTrackIds: ['saudade', 'can-you'],
+  },
+  {
+    id: 'nocturnal-identity',
+    era: 'Sound & Visual World',
+    title: 'Letting atmosphere carry what words leave unsaid',
+    narrative:
+      'As new songs took shape alongside collaborators Renée, Ecy, and HRLD VICADA, Kerls leaned deeper into mood and restraint—pairing layered vocal harmonies with midnight coastal imagery where shadows, tide, and memory move at the same pace.',
+    reflection:
+      'Every arrangement leaves room to breathe so the listener feels inside the room rather than performed at.',
+    imageSrc: '/images/promo-03.webp',
+    imageAlt: 'Sunset reflection of Kerls wading through calm coastal water',
+    featuredTrackIds: ['anino', 'u'],
+  },
+  {
+    id: 'unrequited-love-era',
+    era: 'Debut Album · July 2026',
+    title: 'Unrequited Love — eight songs meant to be felt',
+    narrative:
+      "Produced with Dranoel Beatz and Ranexgoin'crazy and mixed and mastered by HRLD VICADA, Unrequited Love gathers eight honest chapters—from Confession to Selfish—into one cohesive body of work about loving sincerely even when affection has nowhere to land.",
+    reflection:
+      'Not a loud statement, but a lasting one: music written for anyone carrying a quiet story of their own.',
+    imageSrc: '/images/album-art.webp',
+    imageAlt: 'Official Unrequited Love cover portrait in deep reflective water',
+    featuredTrackIds: ['confession', 'tanggap'],
+  },
+];

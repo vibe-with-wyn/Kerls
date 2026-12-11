@@ -16,12 +16,16 @@ import { SoulLoungeStage } from './components/SoulLoungeStage';
 import { PlatformsSection } from './components/PlatformsSection';
 import { PromoLookbookRail } from './components/PromoLookbookRail';
 import { StudioVaultSection } from './components/StudioVaultSection';
+import { ArtistJourneyPage } from './components/ArtistJourneyPage';
 import { ContactBookingSection, InquiryKind } from './components/ContactBookingSection';
 import { AudioDock } from './components/AudioDock';
 import { VideoScreeningDialog } from './components/VideoScreeningDialog';
 
 export function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
+  const [currentPage, setCurrentPage] = useState<'home' | 'journey'>(() =>
+    window.location.pathname === '/journey' ? 'journey' : 'home'
+  );
   const [activeSide, setActiveSide] = useState<'A' | 'B'>('B');
   const [musicStageOption, setMusicStageOption] = useState<'wall' | 'lounge'>('wall');
   const [currentTrack, setCurrentTrack] = useState<Track>(UNREQUITED_LOVE_TRACKS[0]);
@@ -42,13 +46,56 @@ export function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const jumpToBooking = useCallback((kind: InquiryKind = 'event') => {
-    setInquiryKind(kind);
-    const el = document.getElementById('booking');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPage(window.location.pathname === '/journey' ? 'journey' : 'home');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  const openJourneyPage = useCallback(() => {
+    if (window.location.pathname !== '/journey') {
+      window.history.pushState({}, '', '/journey');
+    }
+    setCurrentPage('journey');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const navigateToPortfolio = useCallback((sectionHash?: string) => {
+    const targetUrl = sectionHash && sectionHash !== '#top' ? `/${sectionHash}` : '/';
+    if (window.location.pathname !== '/' || window.location.hash !== (sectionHash ?? '')) {
+      window.history.pushState({}, '', targetUrl);
+    }
+    setCurrentPage('home');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!sectionHash || sectionHash === '#top') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const el = document.getElementById(sectionHash.replace(/^#/, ''));
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  }, []);
+
+  const jumpToBooking = useCallback(
+    (kind: InquiryKind = 'event') => {
+      setInquiryKind(kind);
+      if (currentPage === 'journey') {
+        navigateToPortfolio('#booking');
+        return;
+      }
+      const el = document.getElementById('booking');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [currentPage, navigateToPortfolio]
+  );
 
   const currentIndex = ALL_TRACKS.findIndex((t) => t.id === currentTrack.id);
 
@@ -119,7 +166,13 @@ export function App() {
         <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#060E20]/70 backdrop-blur-xl">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5 lg:px-10">
             <a
-              href="#top"
+              href={currentPage === 'journey' ? '/#top' : '#top'}
+              onClick={(e) => {
+                if (currentPage === 'journey') {
+                  e.preventDefault();
+                  navigateToPortfolio('#top');
+                }
+              }}
               className="font-serif text-2xl italic tracking-tight text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
             >
               Kerls
@@ -127,37 +180,71 @@ export function App() {
 
             <nav aria-label="Primary sections" className="hidden items-center gap-7 md:flex">
               <a
-                href="#about"
+                href={currentPage === 'journey' ? '/#about' : '#about'}
+                onClick={(e) => {
+                  if (currentPage === 'journey') {
+                    e.preventDefault();
+                    navigateToPortfolio('#about');
+                  }
+                }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
                 About
               </a>
               <a
-                href="#discography"
-                onClick={() => handleFlipSide('A')}
+                href={currentPage === 'journey' ? '/#discography' : '#discography'}
+                onClick={(e) => {
+                  handleFlipSide('A');
+                  if (currentPage === 'journey') {
+                    e.preventDefault();
+                    navigateToPortfolio('#discography');
+                  }
+                }}
                 className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
-                  activeSide === 'A' ? 'text-[#F3F5F7]' : 'text-[#97AED6] hover:text-white'
+                  currentPage === 'home' && activeSide === 'A'
+                    ? 'text-[#F3F5F7]'
+                    : 'text-[#97AED6] hover:text-white'
                 }`}
               >
                 Singles
               </a>
               <a
-                href="#discography"
-                onClick={() => handleFlipSide('B')}
+                href={currentPage === 'journey' ? '/#discography' : '#discography'}
+                onClick={(e) => {
+                  handleFlipSide('B');
+                  if (currentPage === 'journey') {
+                    e.preventDefault();
+                    navigateToPortfolio('#discography');
+                  }
+                }}
                 className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
-                  activeSide === 'B' ? 'text-[#E86D7A]' : 'text-[#97AED6] hover:text-white'
+                  currentPage === 'home' && activeSide === 'B'
+                    ? 'text-[#E86D7A]'
+                    : 'text-[#97AED6] hover:text-white'
                 }`}
               >
                 Unrequited Love
               </a>
               <a
-                href="#platforms"
+                href={currentPage === 'journey' ? '/#platforms' : '#platforms'}
+                onClick={(e) => {
+                  if (currentPage === 'journey') {
+                    e.preventDefault();
+                    navigateToPortfolio('#platforms');
+                  }
+                }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
                 Listen
               </a>
               <a
-                href="#lookbook"
+                href={currentPage === 'journey' ? '/#lookbook' : '#lookbook'}
+                onClick={(e) => {
+                  if (currentPage === 'journey') {
+                    e.preventDefault();
+                    navigateToPortfolio('#lookbook');
+                  }
+                }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
                 Gallery
@@ -188,91 +275,104 @@ export function App() {
         </header>
 
         <main className="relative z-20 pb-16">
-          <EditorialHero onBookEvent={() => jumpToBooking('event')} />
-
-          <StudioVaultSection />
-
-          {/* Listening Experience View Switcher */}
-          <div className="relative z-20 mx-auto max-w-7xl px-6 pt-14 md:-mb-12 lg:px-10">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#060E20]/75 px-4 py-2.5 backdrop-blur-md">
-              <div className="flex items-center gap-2.5">
-                <Disc3 className="h-3.5 w-3.5 text-[#97AED6]/80" />
-                <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/85 uppercase">
-                  Listening Room View
-                </span>
-              </div>
-
-              <div
-                role="tablist"
-                aria-label="Choose listening room presentation option"
-                className="inline-flex rounded-full border border-white/12 bg-[#040916]/90 p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={musicStageOption === 'wall'}
-                  onClick={() => setMusicStageOption('wall')}
-                  className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
-                    musicStageOption === 'wall'
-                      ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
-                      : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
-                  }`}
-                >
-                  Record Wall
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={musicStageOption === 'lounge'}
-                  onClick={() => setMusicStageOption('lounge')}
-                  className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
-                    musicStageOption === 'lounge'
-                      ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
-                      : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
-                  }`}
-                >
-                  Studio Lounge
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {musicStageOption === 'wall' ? (
-            <VinylTurntableStage
-              activeSide={activeSide}
-              onFlipSide={handleFlipSide}
+          {currentPage === 'journey' ? (
+            <ArtistJourneyPage
               currentTrack={currentTrack}
               isPlaying={isPlaying}
-              audioElementRef={audioElementRef}
               onSelectTrack={handleSelectTrack}
               onTogglePlay={handleTogglePlay}
-              onPrev={() => handleStepTrack(-1)}
-              onNext={() => handleStepTrack(1)}
-              onWatchVideo={(track) => setScreeningTrack(track)}
+              onBackToPortfolio={navigateToPortfolio}
+              onBookEvent={() => jumpToBooking('event')}
             />
           ) : (
-            <SoulLoungeStage
-              activeSide={activeSide}
-              onFlipSide={handleFlipSide}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              audioElementRef={audioElementRef}
-              onSelectTrack={handleSelectTrack}
-              onTogglePlay={handleTogglePlay}
-              onPrev={() => handleStepTrack(-1)}
-              onNext={() => handleStepTrack(1)}
-              onWatchVideo={(track) => setScreeningTrack(track)}
-            />
+            <>
+              <EditorialHero onBookEvent={() => jumpToBooking('event')} />
+
+              <StudioVaultSection onOpenJourney={openJourneyPage} />
+
+              {/* Listening Experience View Switcher */}
+              <div className="relative z-20 mx-auto max-w-7xl px-6 pt-14 md:-mb-12 lg:px-10">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#060E20]/75 px-4 py-2.5 backdrop-blur-md">
+                  <div className="flex items-center gap-2.5">
+                    <Disc3 className="h-3.5 w-3.5 text-[#97AED6]/80" />
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/85 uppercase">
+                      Listening Room View
+                    </span>
+                  </div>
+
+                  <div
+                    role="tablist"
+                    aria-label="Choose listening room presentation option"
+                    className="inline-flex rounded-full border border-white/12 bg-[#040916]/90 p-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={musicStageOption === 'wall'}
+                      onClick={() => setMusicStageOption('wall')}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
+                        musicStageOption === 'wall'
+                          ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                          : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
+                      }`}
+                    >
+                      Record Wall
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={musicStageOption === 'lounge'}
+                      onClick={() => setMusicStageOption('lounge')}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
+                        musicStageOption === 'lounge'
+                          ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                          : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
+                      }`}
+                    >
+                      Studio Lounge
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {musicStageOption === 'wall' ? (
+                <VinylTurntableStage
+                  activeSide={activeSide}
+                  onFlipSide={handleFlipSide}
+                  currentTrack={currentTrack}
+                  isPlaying={isPlaying}
+                  audioElementRef={audioElementRef}
+                  onSelectTrack={handleSelectTrack}
+                  onTogglePlay={handleTogglePlay}
+                  onPrev={() => handleStepTrack(-1)}
+                  onNext={() => handleStepTrack(1)}
+                  onWatchVideo={(track) => setScreeningTrack(track)}
+                />
+              ) : (
+                <SoulLoungeStage
+                  activeSide={activeSide}
+                  onFlipSide={handleFlipSide}
+                  currentTrack={currentTrack}
+                  isPlaying={isPlaying}
+                  audioElementRef={audioElementRef}
+                  onSelectTrack={handleSelectTrack}
+                  onTogglePlay={handleTogglePlay}
+                  onPrev={() => handleStepTrack(-1)}
+                  onNext={() => handleStepTrack(1)}
+                  onWatchVideo={(track) => setScreeningTrack(track)}
+                />
+              )}
+
+              <PlatformsSection />
+
+              <PromoLookbookRail />
+
+              <ContactBookingSection
+                selectedKind={inquiryKind}
+                onChangeKind={setInquiryKind}
+              />
+            </>
           )}
-
-          <PlatformsSection />
-
-          <PromoLookbookRail />
-
-          <ContactBookingSection
-            selectedKind={inquiryKind}
-            onChangeKind={setInquiryKind}
-          />
         </main>
 
         <footer className="relative z-20 overflow-hidden border-t border-white/10 bg-[#030814]/90 px-6 pt-20 pb-36 lg:px-10">
@@ -291,7 +391,13 @@ export function App() {
               {/* Cursive Kerls Anino-style signature */}
               <div className="lg:col-span-5">
                 <a
-                  href="#top"
+                  href="/#top"
+                  onClick={(e) => {
+                    if (currentPage === 'journey') {
+                      e.preventDefault();
+                      navigateToPortfolio('#top');
+                    }
+                  }}
                   aria-label="Back to top — Kerls"
                   className="inline-block w-48 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] sm:w-56"
                 >
@@ -309,14 +415,43 @@ export function App() {
                 </p>
                 <ul className="mt-4 space-y-2.5 text-sm text-[#97AED6]">
                   <li>
-                    <a href="#about" className="transition-colors hover:text-[#F3F5F7]">
+                    <a
+                      href="/#about"
+                      onClick={(e) => {
+                        if (currentPage === 'journey') {
+                          e.preventDefault();
+                          navigateToPortfolio('#about');
+                        }
+                      }}
+                      className="transition-colors hover:text-[#F3F5F7]"
+                    >
                       About Kerls
                     </a>
                   </li>
                   <li>
                     <a
-                      href="#discography"
-                      onClick={() => handleFlipSide('A')}
+                      href="/journey"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openJourneyPage();
+                      }}
+                      className={`transition-colors hover:text-[#F3F5F7] ${
+                        currentPage === 'journey' ? 'text-[#F3F5F7]' : ''
+                      }`}
+                    >
+                      Artist Journey
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/#discography"
+                      onClick={(e) => {
+                        handleFlipSide('A');
+                        if (currentPage === 'journey') {
+                          e.preventDefault();
+                          navigateToPortfolio('#discography');
+                        }
+                      }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
                       Singles
@@ -324,20 +459,44 @@ export function App() {
                   </li>
                   <li>
                     <a
-                      href="#discography"
-                      onClick={() => handleFlipSide('B')}
+                      href="/#discography"
+                      onClick={(e) => {
+                        handleFlipSide('B');
+                        if (currentPage === 'journey') {
+                          e.preventDefault();
+                          navigateToPortfolio('#discography');
+                        }
+                      }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
                       Unrequited Love
                     </a>
                   </li>
                   <li>
-                    <a href="#platforms" className="transition-colors hover:text-[#F3F5F7]">
+                    <a
+                      href="/#platforms"
+                      onClick={(e) => {
+                        if (currentPage === 'journey') {
+                          e.preventDefault();
+                          navigateToPortfolio('#platforms');
+                        }
+                      }}
+                      className="transition-colors hover:text-[#F3F5F7]"
+                    >
                       Where to Listen
                     </a>
                   </li>
                   <li>
-                    <a href="#lookbook" className="transition-colors hover:text-[#F3F5F7]">
+                    <a
+                      href="/#lookbook"
+                      onClick={(e) => {
+                        if (currentPage === 'journey') {
+                          e.preventDefault();
+                          navigateToPortfolio('#lookbook');
+                        }
+                      }}
+                      className="transition-colors hover:text-[#F3F5F7]"
+                    >
                       Gallery
                     </a>
                   </li>
