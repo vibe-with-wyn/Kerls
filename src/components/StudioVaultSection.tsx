@@ -8,9 +8,13 @@ const CIRCUMFERENCE = 2 * Math.PI * 44;
 
 interface StudioVaultSectionProps {
   onOpenJourney: () => void;
+  onPrefetchJourney?: () => void;
 }
 
-export function StudioVaultSection({ onOpenJourney }: StudioVaultSectionProps) {
+export function StudioVaultSection({
+  onOpenJourney,
+  onPrefetchJourney,
+}: StudioVaultSectionProps) {
   const prefersReducedMotion = useReducedMotion();
   const [unlocked, setUnlocked] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -103,6 +107,8 @@ export function StudioVaultSection({ onOpenJourney }: StudioVaultSectionProps) {
           <div className="mt-8">
             <a
               href="/journey"
+              onMouseEnter={() => onPrefetchJourney?.()}
+              onFocus={() => onPrefetchJourney?.()}
               onClick={(e) => {
                 e.preventDefault();
                 onOpenJourney();

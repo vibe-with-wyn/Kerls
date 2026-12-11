@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { ArrowUp, ArrowUpRight, Disc3, Mail, Radio } from 'lucide-react';
 import {
@@ -12,14 +12,24 @@ import { CursivePreloader } from './components/CursivePreloader';
 import { KerlsSignatureSvg } from './components/KerlsSignatureSvg';
 import { EditorialHero } from './components/EditorialHero';
 import { VinylTurntableStage } from './components/VinylTurntableStage';
-import { SoulLoungeStage } from './components/SoulLoungeStage';
 import { PlatformsSection } from './components/PlatformsSection';
 import { PromoLookbookRail } from './components/PromoLookbookRail';
 import { StudioVaultSection } from './components/StudioVaultSection';
-import { ArtistJourneyPage } from './components/ArtistJourneyPage';
 import { ContactBookingSection, InquiryKind } from './components/ContactBookingSection';
 import { AudioDock } from './components/AudioDock';
-import { VideoScreeningDialog } from './components/VideoScreeningDialog';
+
+const loadSoulLoungeStage = () =>
+  import('./components/SoulLoungeStage').then((m) => ({ default: m.SoulLoungeStage }));
+const loadArtistJourneyPage = () =>
+  import('./components/ArtistJourneyPage').then((m) => ({ default: m.ArtistJourneyPage }));
+const loadVideoScreeningDialog = () =>
+  import('./components/VideoScreeningDialog').then((m) => ({
+    default: m.VideoScreeningDialog,
+  }));
+
+const SoulLoungeStage = lazy(loadSoulLoungeStage);
+const ArtistJourneyPage = lazy(loadArtistJourneyPage);
+const VideoScreeningDialog = lazy(loadVideoScreeningDialog);
 
 export function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
@@ -276,19 +286,32 @@ export function App() {
 
         <main className="relative z-20 pb-16">
           {currentPage === 'journey' ? (
-            <ArtistJourneyPage
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              onSelectTrack={handleSelectTrack}
-              onTogglePlay={handleTogglePlay}
-              onBackToPortfolio={navigateToPortfolio}
-              onBookEvent={() => jumpToBooking('event')}
-            />
+            <Suspense
+              fallback={
+                <div className="mx-auto min-h-[75vh] max-w-7xl px-6 pt-32 text-xs text-[#97AED6] lg:px-10">
+                  Loading story…
+                </div>
+              }
+            >
+              <ArtistJourneyPage
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+                onSelectTrack={handleSelectTrack}
+                onTogglePlay={handleTogglePlay}
+                onBackToPortfolio={navigateToPortfolio}
+                onBookEvent={() => jumpToBooking('event')}
+              />
+            </Suspense>
           ) : (
             <>
               <EditorialHero onBookEvent={() => jumpToBooking('event')} />
 
-              <StudioVaultSection onOpenJourney={openJourneyPage} />
+              <StudioVaultSection
+                onOpenJourney={openJourneyPage}
+                onPrefetchJourney={() => {
+                  void loadArtistJourneyPage();
+                }}
+              />
 
               {/* Listening Experience View Switcher */}
               <div className="relative z-20 mx-auto max-w-7xl px-6 pt-14 md:-mb-12 lg:px-10">
@@ -322,6 +345,12 @@ export function App() {
                       type="button"
                       role="tab"
                       aria-selected={musicStageOption === 'lounge'}
+                      onMouseEnter={() => {
+                        void loadSoulLoungeStage();
+                      }}
+                      onFocus={() => {
+                        void loadSoulLoungeStage();
+                      }}
                       onClick={() => setMusicStageOption('lounge')}
                       className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
                         musicStageOption === 'lounge'
@@ -349,18 +378,27 @@ export function App() {
                   onWatchVideo={(track) => setScreeningTrack(track)}
                 />
               ) : (
-                <SoulLoungeStage
-                  activeSide={activeSide}
-                  onFlipSide={handleFlipSide}
-                  currentTrack={currentTrack}
-                  isPlaying={isPlaying}
-                  audioElementRef={audioElementRef}
-                  onSelectTrack={handleSelectTrack}
-                  onTogglePlay={handleTogglePlay}
-                  onPrev={() => handleStepTrack(-1)}
-                  onNext={() => handleStepTrack(1)}
-                  onWatchVideo={(track) => setScreeningTrack(track)}
-                />
+                <Suspense
+                  fallback={
+                    <section
+                      id="discography"
+                      className="mx-auto min-h-[540px] max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
+                    />
+                  }
+                >
+                  <SoulLoungeStage
+                    activeSide={activeSide}
+                    onFlipSide={handleFlipSide}
+                    currentTrack={currentTrack}
+                    isPlaying={isPlaying}
+                    audioElementRef={audioElementRef}
+                    onSelectTrack={handleSelectTrack}
+                    onTogglePlay={handleTogglePlay}
+                    onPrev={() => handleStepTrack(-1)}
+                    onNext={() => handleStepTrack(1)}
+                    onWatchVideo={(track) => setScreeningTrack(track)}
+                  />
+                </Suspense>
               )}
 
               <PlatformsSection />
@@ -569,11 +607,15 @@ export function App() {
           onEnded={() => handleStepTrack(1)}
         />
 
-        <VideoScreeningDialog
-          track={screeningTrack}
-          onClose={() => setScreeningTrack(null)}
-          onPlayFullAudio={handleSelectTrack}
-        />
+        {screeningTrack && (
+          <Suspense fallback={null}>
+            <VideoScreeningDialog
+              track={screeningTrack}
+              onClose={() => setScreeningTrack(null)}
+              onPlayFullAudio={handleSelectTrack}
+            />
+          </Suspense>
+        )}
 
         {/* Minimal floating Back to Top button in bottom-right edge */}
         <AnimatePresence>

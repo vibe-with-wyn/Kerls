@@ -70,6 +70,11 @@ export function AudioDock({
     const audio = audioRef.current;
     if (!audio || !track) return;
 
+    // Defer fetching the 2-4.5 MB audio stream until the visitor actively initiates playback
+    if (!isPlaying && !audio.getAttribute('data-track-id')) {
+      return;
+    }
+
     const currentTrackId = audio.getAttribute('data-track-id');
     if (currentTrackId !== track.id) {
       audio.src = track.src;
@@ -198,10 +203,11 @@ export function AudioDock({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[#F3F5F7]/15 bg-[#10244E]">
                   <img
-                    src="/images/kerls-twilight.jpg"
+                    src={track.previewImageSrc || '/images/album-art.webp'}
                     alt=""
                     width={40}
                     height={40}
+                    decoding="async"
                     className={`h-full w-full object-cover ${isPlaying ? 'vinyl-spinning' : ''}`}
                   />
                   <span

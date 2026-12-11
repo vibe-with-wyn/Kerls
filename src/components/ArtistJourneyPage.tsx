@@ -183,7 +183,7 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
           className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-white/[0.04] px-4 py-2 text-xs text-[#D7E0F0] transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-[#97AED6]" />
-          Back to Portfolio
+          Back to Kerls
         </a>
       </div>
 
