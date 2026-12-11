@@ -1,6 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ARTIST_PROFILE } from '../data/catalog';
+import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
 function PlatformMark({ id }: { id: (typeof ARTIST_PROFILE.platforms)[number]['id'] }) {
   if (id === 'spotify') {
@@ -40,14 +41,22 @@ function PlatformMark({ id }: { id: (typeof ARTIST_PROFILE.platforms)[number]['i
 }
 
 export function PlatformsSection() {
-  const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
+  const cardPresets: MorphPreset[] = ['card-left', 'card-center', 'card-right'];
 
   return (
     <section
+      ref={sectionRef}
       id="platforms"
       className="relative mx-auto w-full max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
     >
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <MorphPiece
+        progress={morphProgress}
+        preset="heading"
+        range={[0, 0.62]}
+        className="flex flex-col justify-between gap-4 md:flex-row md:items-end"
+      >
         <div>
           <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
             Stream <span className="italic text-[#E86D7A]">Everywhere</span>
@@ -56,47 +65,49 @@ export function PlatformsSection() {
         <p className="max-w-sm text-sm leading-relaxed text-[#97AED6]">
           Every song, lyric film, and release — wherever you listen.
         </p>
-      </div>
+      </MorphPiece>
 
       <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
         {ARTIST_PROFILE.platforms.map((platform, idx) => (
-          <motion.a
+          <MorphPiece
             key={platform.id}
-            href={platform.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-7 transition-colors hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+            progress={morphProgress}
+            preset={cardPresets[idx % 3]}
+            range={[0.14 + idx * 0.06, 0.92 + idx * 0.04]}
           >
-            {/* Subtle directional hover glow tinted per platform */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-20 h-44 w-44 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-25"
-              style={{ backgroundColor: platform.accent }}
-            />
+            <a
+              href={platform.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-7 transition-colors hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+            >
+              {/* Subtle directional hover glow tinted per platform */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 -right-20 h-44 w-44 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-25"
+                style={{ backgroundColor: platform.accent }}
+              />
 
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#030814]/90 text-[#F3F5F7] transition-transform duration-300 group-hover:scale-105">
-                <PlatformMark id={platform.id} />
+              <div className="relative z-10 flex items-center justify-between">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#030814]/90 text-[#F3F5F7] transition-transform duration-300 group-hover:scale-105">
+                  <PlatformMark id={platform.id} />
+                </div>
+
+                <ArrowUpRight className="h-5 w-5 text-[#97AED6] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F3F5F7]" />
               </div>
 
-              <ArrowUpRight className="h-5 w-5 text-[#97AED6] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F3F5F7]" />
-            </div>
+              <div className="relative z-10 mt-10">
+                <h3 className="font-serif text-3xl italic tracking-tight text-[#F3F5F7]">
+                  {platform.name}
+                </h3>
+                <p className="mt-1.5 text-sm text-[#97AED6]">{platform.subtitle}</p>
 
-            <div className="relative z-10 mt-10">
-              <h3 className="font-serif text-3xl italic tracking-tight text-[#F3F5F7]">
-                {platform.name}
-              </h3>
-              <p className="mt-1.5 text-sm text-[#97AED6]">{platform.subtitle}</p>
-
-              <p className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.16em] text-[#F3F5F7]/85 uppercase transition-colors group-hover:text-white">
-                {platform.cta}
-              </p>
-            </div>
-          </motion.a>
+                <p className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.16em] text-[#F3F5F7]/85 uppercase transition-colors group-hover:text-white">
+                  {platform.cta}
+                </p>
+              </div>
+            </a>
+          </MorphPiece>
         ))}
       </div>
     </section>

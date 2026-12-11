@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { LOOKBOOK_FRAMES, LookbookFrame } from '../data/catalog';
+import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
 const INITIAL_VISIBLE_COUNT = 8;
 
 export function PromoLookbookRail() {
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -103,14 +105,19 @@ export function PromoLookbookRail() {
       className="relative overflow-hidden border-b border-white/10 bg-[#030814]/50 py-24 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end">
+        <MorphPiece
+          progress={morphProgress}
+          preset="heading"
+          range={[0, 0.58]}
+          className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end"
+        >
           <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
             Visuals &amp; <span className="italic text-[#E86D7A]">Stills</span>
           </h2>
           <p className="max-w-xs text-sm text-[#97AED6]">
             Select any frame to inspect and browse the collection.
           </p>
-        </div>
+        </MorphPiece>
 
         {/* Multi-row staggered 4-column Awwwards exhibition grid */}
         <ul
@@ -119,6 +126,7 @@ export function PromoLookbookRail() {
         >
           {visibleFrames.map((frame, idx) => {
             const isEvenCol = idx % 2 === 1;
+            const colPresets: MorphPreset[] = ['left', 'card-left', 'card-right', 'right'];
 
             return (
               <motion.li
@@ -126,43 +134,37 @@ export function PromoLookbookRail() {
                 style={{ y: isEvenCol ? evenColumnY : oddColumnY }}
                 className={`kerls-gallery-item ${isEvenCol ? 'lg:mt-10' : ''}`}
               >
-                <motion.button
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  initial={{
-                    opacity: prefersReducedMotion ? 1 : 0,
-                    y: prefersReducedMotion ? 0 : 28,
-                    scale: prefersReducedMotion ? 1 : 0.96,
-                  }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.68,
-                    delay: (idx % 4) * 0.07,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  aria-label={`Open ${frame.caption} portrait in exhibition view`}
-                  className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+                <MorphPiece
+                  progress={morphProgress}
+                  preset={colPresets[idx % 4]}
+                  range={[0.12 + (idx % 4) * 0.06, 0.9 + (idx % 4) * 0.03]}
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/12 bg-[#060E20] shadow-[0_24px_54px_rgba(0,0,0,0.65)]">
-                    <img
-                      src={frame.src}
-                      alt={frame.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full scale-100 object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
-                    />
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`Open ${frame.caption} portrait in exhibition view`}
+                    className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
+                  >
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/12 bg-[#060E20] shadow-[0_24px_54px_rgba(0,0,0,0.65)]">
+                      <img
+                        src={frame.src}
+                        alt={frame.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full scale-100 object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                      />
 
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030814]/75 via-transparent to-transparent opacity-55 transition-opacity duration-500 group-hover:opacity-85"
-                    />
-                  </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030814]/75 via-transparent to-transparent opacity-55 transition-opacity duration-500 group-hover:opacity-85"
+                      />
+                    </div>
 
-                  <p className="mt-4 px-1 font-serif text-2xl italic tracking-tight text-[#F3F5F7] transition-colors duration-300 group-hover:text-white">
-                    {frame.caption}
-                  </p>
-                </motion.button>
+                    <p className="mt-4 px-1 font-serif text-2xl italic tracking-tight text-[#F3F5F7] transition-colors duration-300 group-hover:text-white">
+                      {frame.caption}
+                    </p>
+                  </button>
+                </MorphPiece>
               </motion.li>
             );
           })}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Fingerprint } from 'lucide-react';
 import { ARTIST_PROFILE } from '../data/catalog';
+import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 const CIRCUMFERENCE = 2 * Math.PI * 44;
 
@@ -11,6 +12,8 @@ export function StudioVaultSection() {
   const [holding, setHolding] = useState(false);
 
   const circleRef = useRef<SVGCircleElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
 
@@ -59,12 +62,13 @@ export function StudioVaultSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="about"
       className="relative mx-auto w-full max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
     >
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left: Kerls Artist Story & Collective */}
-        <div className="lg:col-span-5">
+        <MorphPiece progress={morphProgress} preset="left" range={[0, 0.9]} className="lg:col-span-5">
           <h2 className="font-serif text-4xl leading-[1.04] font-normal tracking-tight text-[#F3F5F7] sm:text-5xl">
             Honest words held between <span className="italic text-[#97AED6]">smooth melodies</span> and tide.
           </h2>
@@ -91,10 +95,10 @@ export function StudioVaultSection() {
               </p>
             </div>
           </div>
-        </div>
+        </MorphPiece>
 
         {/* Right: Hold-to-Unlock Liner Note */}
-        <div className="lg:col-span-7">
+        <MorphPiece progress={morphProgress} preset="right" range={[0.08, 1]} className="lg:col-span-7">
           <div className="relative overflow-hidden rounded-3xl border border-white/14 bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-7 shadow-2xl sm:p-9">
             <AnimatePresence mode="wait">
               {!unlocked ? (
@@ -181,7 +185,7 @@ export function StudioVaultSection() {
               )}
             </AnimatePresence>
           </div>
-        </div>
+        </MorphPiece>
       </div>
     </section>
   );

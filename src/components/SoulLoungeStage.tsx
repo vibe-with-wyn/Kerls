@@ -5,6 +5,7 @@ import {
   Track,
   UNREQUITED_LOVE_TRACKS,
 } from '../data/catalog';
+import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 interface SoulLoungeStageProps {
   activeSide: 'A' | 'B';
@@ -34,18 +35,18 @@ const SPINE_COLORS: Record<string, string> = {
 };
 
 const WINDOW_STARS = [
-  { cx: 194, cy: 124, r: 1.45, dur: '2.6s', delay: '-0.4s', color: '#FFFFFF' },
-  { cx: 212, cy: 146, r: 1.15, dur: '3.3s', delay: '-1.8s', color: '#B8CCEE' },
-  { cx: 201, cy: 158, r: 1.3, dur: '2.9s', delay: '-1.1s', color: '#F3F5F7' },
-  { cx: 218, cy: 126, r: 1.05, dur: '3.7s', delay: '-2.4s', color: '#97AED6' },
-  { cx: 193, cy: 184, r: 1.35, dur: '2.5s', delay: '-0.9s', color: '#FFFFFF' },
-  { cx: 214, cy: 196, r: 1.1, dur: '3.4s', delay: '-2.1s', color: '#D7E0F0' },
-  { cx: 199, cy: 214, r: 1.4, dur: '3.0s', delay: '-1.5s', color: '#B8CCEE' },
-  { cx: 238, cy: 156, r: 1.25, dur: '2.7s', delay: '-0.6s', color: '#FFFFFF' },
-  { cx: 261, cy: 158, r: 1.05, dur: '3.5s', delay: '-2.6s', color: '#97AED6' },
-  { cx: 241, cy: 186, r: 1.45, dur: '2.8s', delay: '-1.3s', color: '#F3F5F7' },
-  { cx: 259, cy: 204, r: 1.2, dur: '3.2s', delay: '-0.2s', color: '#D7E0F0' },
-  { cx: 244, cy: 216, r: 1.1, dur: '3.6s', delay: '-1.9s', color: '#97AED6' },
+  { cx: 196, cy: 125, span: 4.5, tilt: 8, dur: '2.6s', delay: '-0.4s', color: '#FFFFFF' },
+  { cx: 214, cy: 147, span: 3.3, tilt: -14, dur: '3.3s', delay: '-1.8s', color: '#D4E4FF' },
+  { cx: 202, cy: 158, span: 3.9, tilt: 11, dur: '2.9s', delay: '-1.1s', color: '#FFFFFF' },
+  { cx: 218, cy: 127, span: 2.9, tilt: -8, dur: '3.7s', delay: '-2.4s', color: '#B8CCEE' },
+  { cx: 195, cy: 185, span: 4.4, tilt: -12, dur: '2.5s', delay: '-0.9s', color: '#FFFFFF' },
+  { cx: 215, cy: 197, span: 3.2, tilt: 9, dur: '3.4s', delay: '-2.1s', color: '#E6EEFC' },
+  { cx: 201, cy: 214, span: 4.0, tilt: 6, dur: '3.0s', delay: '-1.5s', color: '#D4E4FF' },
+  { cx: 239, cy: 156, span: 3.8, tilt: -10, dur: '2.7s', delay: '-0.6s', color: '#FFFFFF' },
+  { cx: 261, cy: 158, span: 3.0, tilt: 14, dur: '3.5s', delay: '-2.6s', color: '#B8CCEE' },
+  { cx: 243, cy: 186, span: 4.6, tilt: 7, dur: '2.8s', delay: '-1.3s', color: '#FFFFFF' },
+  { cx: 259, cy: 204, span: 3.5, tilt: -15, dur: '3.2s', delay: '-0.2s', color: '#E6EEFC' },
+  { cx: 244, cy: 216, span: 3.0, tilt: 10, dur: '3.6s', delay: '-1.9s', color: '#B8CCEE' },
 ];
 
 interface PoseKeyframe {
@@ -291,6 +292,8 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 }) => {
   const [hoveredTrack, setHoveredTrack] = useState<Track | null>(null);
   const [draggingTurntable, setDraggingTurntable] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
 
   // Direct SVG DOM refs updated in rAF at 60/120fps without React re-renders
   const charRootRef = useRef<SVGGElement | null>(null);
@@ -1163,11 +1166,17 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       id="discography"
       className="relative mx-auto w-full max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
     >
       {/* Clean Singles / Album Header */}
-      <div className="flex flex-col justify-between gap-6 border-b border-white/12 pb-8 md:flex-row md:items-end">
+      <MorphPiece
+        progress={morphProgress}
+        preset="heading"
+        range={[0, 0.65]}
+        className="flex flex-col justify-between gap-6 border-b border-white/12 pb-8 md:flex-row md:items-end"
+      >
         <h2 className="font-serif text-4xl leading-none font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
           {activeSide === 'A' ? (
             <>Singles</>
@@ -1221,10 +1230,15 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             {activeSide === 'A' ? 'Play Album' : 'Play Singles'}
           </button>
         </div>
-      </div>
+      </MorphPiece>
 
       {/* Unified Side-Elevation Studio Room Stage */}
-      <div className="relative mt-12 overflow-hidden rounded-[28px] border border-white/12 bg-[#040918] shadow-[0_36px_90px_rgba(2,6,18,0.88)]">
+      <MorphPiece
+        progress={morphProgress}
+        preset="stage"
+        range={[0.14, 1]}
+        className="relative mt-12 overflow-hidden rounded-[28px] border border-white/12 bg-[#040918] shadow-[0_36px_90px_rgba(2,6,18,0.88)]"
+      >
         {/* Clean Minimal Track Card (no track number, no visual capsule pill) */}
         <div className="pointer-events-none relative z-20 px-5 pt-5 sm:absolute sm:top-6 sm:left-7 sm:px-0 sm:pt-0">
           <div className="pointer-events-auto max-w-sm rounded-2xl border border-white/12 bg-[#060E20]/85 px-5 py-3.5 backdrop-blur-md shadow-xl">
@@ -1335,43 +1349,31 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 <circle cx="251" cy="131" r="15" fill="rgba(151,174,214,0.09)" />
                 <circle cx="251" cy="131" r="8.5" fill="#EAEFF6" opacity="0.92" />
 
-                {/* Smoothly Blinking Night Sky Stars */}
-                {WINDOW_STARS.map((star, idx) => (
-                  <circle
-                    key={idx}
-                    cx={star.cx}
-                    cy={star.cy}
-                    r={star.r}
-                    fill={star.color}
-                    className="kerls-window-star"
-                    style={
-                      {
-                        '--star-dur': star.dur,
-                        '--star-delay': star.delay,
-                      } as React.CSSProperties
-                    }
-                  />
-                ))}
-
-                {/* Delicate 4-Point Blinking Starlight Sparkles */}
-                <path
-                  d="M 206 135 L 207 138 L 210 139 L 207 140 L 206 143 L 205 140 L 202 139 L 205 138 Z"
-                  fill="#FFFFFF"
-                  className="kerls-window-star"
-                  style={{ '--star-dur': '2.9s', '--star-delay': '-0.7s' } as React.CSSProperties}
-                />
-                <path
-                  d="M 248 176 L 248.9 178.5 L 251.5 179.4 L 248.9 180.3 L 248 182.8 L 247.1 180.3 L 244.5 179.4 L 247.1 178.5 Z"
-                  fill="#D7E0F0"
-                  className="kerls-window-star"
-                  style={{ '--star-dur': '3.4s', '--star-delay': '-2.0s' } as React.CSSProperties}
-                />
-                <path
-                  d="M 205 198 L 205.8 200.2 L 208 201 L 205.8 201.8 L 205 204 L 204.2 201.8 L 202 201 L 204.2 200.2 Z"
-                  fill="#97AED6"
-                  className="kerls-window-star"
-                  style={{ '--star-dur': '3.1s', '--star-delay': '-1.2s' } as React.CSSProperties}
-                />
+                {/* Smoothly Blinking Tapered 4-Vane Diffraction Stars (no basic round dots) */}
+                {WINDOW_STARS.map((star, idx) => {
+                  const s = star.span;
+                  const w = s * 0.14;
+                  const d = `M ${-s} 0 Q ${-w} ${-w} 0 ${-s} Q ${w} ${-w} ${s} 0 Q ${w} ${w} 0 ${s} Q ${-w} ${w} ${-s} 0 Z`;
+                  return (
+                    <g
+                      key={idx}
+                      transform={`translate(${star.cx} ${star.cy}) rotate(${star.tilt})`}
+                    >
+                      <g
+                        className="kerls-window-star"
+                        style={
+                          {
+                            '--star-dur': star.dur,
+                            '--star-delay': star.delay,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <path d={d} fill={star.color} />
+                        <circle cx="0" cy="0" r={0.7} fill="#FFFFFF" />
+                      </g>
+                    </g>
+                  );
+                })}
               </g>
               {/* Window Mullion Bars (4-pane cross) */}
               <rect x="225" y="110" width="3.5" height="120" fill="#081022" />
@@ -2005,7 +2007,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             </g>
           </svg>
         </div>
-      </div>
+      </MorphPiece>
     </section>
   );
 };

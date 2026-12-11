@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar as CalendarIcon,
   Check,
@@ -12,6 +12,7 @@ import {
   Send,
 } from 'lucide-react';
 import { ARTIST_PROFILE } from '../data/catalog';
+import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 export type InquiryKind = 'event' | 'collab' | 'sync' | 'press';
 
@@ -52,6 +53,8 @@ export function ContactBookingSection({
   selectedKind,
   onChangeKind,
 }: ContactBookingSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
   const today = useMemo(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -199,10 +202,16 @@ export function ContactBookingSection({
 
   return (
     <section
+      ref={sectionRef}
       id="booking"
       className="relative mx-auto w-full max-w-7xl px-6 py-24 lg:px-10"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-white/12 pb-8 md:flex-row md:items-end">
+      <MorphPiece
+        progress={morphProgress}
+        preset="heading"
+        range={[0, 0.58]}
+        className="flex flex-col justify-between gap-4 border-b border-white/12 pb-8 md:flex-row md:items-end"
+      >
         <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
           Booking &amp; <span className="italic text-[#E86D7A]">Inquiries</span>
         </h2>
@@ -222,12 +231,17 @@ export function ContactBookingSection({
             {copied ? 'Copied' : MANAGEMENT_EMAIL}
           </button>
         </div>
-      </div>
+      </MorphPiece>
 
       {/* Balanced 5/7 vertically aligned booking grid */}
       <div className="mt-12 grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
         {/* Left: Compact Monthly Date Picker */}
-        <div className="lg:col-span-5">
+        <MorphPiece
+          progress={morphProgress}
+          preset="left"
+          range={[0.1, 0.92]}
+          className="lg:col-span-5"
+        >
           <div className="flex h-full flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-6 shadow-2xl sm:p-7">
             <div>
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -325,10 +339,15 @@ export function ContactBookingSection({
               </button>
             </div>
           </div>
-        </div>
+        </MorphPiece>
 
         {/* Right: Lean Form with Modern Animated Select Dropdowns */}
-        <div className="lg:col-span-7">
+        <MorphPiece
+          progress={morphProgress}
+          preset="right"
+          range={[0.16, 0.96]}
+          className="lg:col-span-7"
+        >
           <div className="flex h-full flex-col justify-center rounded-3xl border border-white/12 bg-gradient-to-br from-[#0A1838]/80 via-[#060E20]/95 to-[#030814] p-6 shadow-2xl sm:p-8">
             {submitted ? (
               <div className="rounded-2xl border border-[#3D7EFF]/35 bg-[#10244E]/75 p-6">
@@ -622,7 +641,7 @@ export function ContactBookingSection({
               </form>
             )}
           </div>
-        </div>
+        </MorphPiece>
       </div>
     </section>
   );

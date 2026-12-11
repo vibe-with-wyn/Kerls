@@ -7,6 +7,7 @@ import {
   Track,
   UNREQUITED_LOVE_TRACKS,
 } from '../data/catalog';
+import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 interface VinylTurntableStageProps {
   activeSide: 'A' | 'B';
@@ -46,6 +47,8 @@ export function VinylTurntableStage({
   const prefersReducedMotion = useReducedMotion();
 
   const discRef = useRef<HTMLDivElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const morphProgress = useSectionMorph(sectionRef);
   const angleRef = useRef(0);
   const isDraggingRef = useRef(false);
   const lastPointerAngleRef = useRef(0);
@@ -217,11 +220,17 @@ export function VinylTurntableStage({
 
   return (
     <section
+      ref={sectionRef}
       id="discography"
       className="relative mx-auto w-full max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
     >
       {/* Clean Singles / Album Header (zero Side A / Side B phrasing) */}
-      <div className="flex flex-col justify-between gap-6 border-b border-white/12 pb-8 md:flex-row md:items-end">
+      <MorphPiece
+        progress={morphProgress}
+        preset="heading"
+        range={[0, 0.65]}
+        className="flex flex-col justify-between gap-6 border-b border-white/12 pb-8 md:flex-row md:items-end"
+      >
         <h2 className="font-serif text-4xl leading-none font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
           {activeSide === 'A' ? (
             <>
@@ -277,10 +286,15 @@ export function VinylTurntableStage({
             {activeSide === 'A' ? 'Play Album' : 'Play Singles'}
           </button>
         </div>
-      </div>
+      </MorphPiece>
 
       {/* Interactive Listening Room Stage */}
-      <div className="relative mt-12 overflow-hidden rounded-[28px] border border-white/12 bg-[#030814] shadow-[0_36px_90px_rgba(2,6,18,0.85)]">
+      <MorphPiece
+        progress={morphProgress}
+        preset="stage"
+        range={[0.14, 1]}
+        className="relative mt-12 overflow-hidden rounded-[28px] border border-white/12 bg-[#030814] shadow-[0_36px_90px_rgba(2,6,18,0.85)]"
+      >
         <div
           aria-hidden="true"
           className="h-[2px] w-full opacity-80"
@@ -499,7 +513,7 @@ export function VinylTurntableStage({
           aria-hidden="true"
           className="kerls-studio-floor h-10 w-full border-t border-white/10 sm:h-12"
         />
-      </div>
+      </MorphPiece>
     </section>
   );
 }
