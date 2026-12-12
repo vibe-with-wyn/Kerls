@@ -323,3 +323,23 @@ dialog::backdrop {
     animation: kerls-svg-disc-spin 2.8s linear infinite;
   }
 }
+
+/* Platforms: gentle card tilt and fluid channel widening */
+.kerls-platform-card {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.7s ease,
+    opacity 0.7s ease;
+}
+
+.kerls-platform-grid {
+  transition: grid-template-columns 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kerls-platform-card,
+  .kerls-platform-grid {
+    transition: none;
+  }
+}
