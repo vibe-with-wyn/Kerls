@@ -128,15 +128,7 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
             ))}
           </div>
 
-          <div className="relative z-10 flex w-full max-w-6xl justify-end">
-            <button
-              type="button"
-              onClick={() => finish(false)}
-              className="rounded-full border border-white/15 px-3.5 py-1.5 font-mono text-[11px] tracking-[0.18em] text-[#F3F5F7]/85 uppercase transition-colors hover:border-white/35 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
-            >
-              Skip
-            </button>
-          </div>
+          <div aria-hidden="true" />
 
           <div className="relative z-10 flex flex-col items-center">
             <div className="relative w-[min(80vw,340px)]">
