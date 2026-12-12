@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -30,6 +31,139 @@ const INQUIRY_LABELS: Record<InquiryKind, string> = {
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'kerlscgy@gmail.com';
+
+interface LocationSuggestion {
+  id: string;
+  primary: string;
+  secondary: string;
+  fullLabel: string;
+}
+
+const QUICK_LOCATIONS: LocationSuggestion[] = [
+  {
+    id: 'quick-cdo',
+    primary: 'Cagayan de Oro',
+    secondary: 'Northern Mindanao, Philippines',
+    fullLabel: 'Cagayan de Oro, Philippines',
+  },
+  {
+    id: 'quick-mnl',
+    primary: 'Manila',
+    secondary: 'Metro Manila, Philippines',
+    fullLabel: 'Manila, Metro Manila, Philippines',
+  },
+  {
+    id: 'quick-bgc',
+    primary: 'Bonifacio Global City (BGC)',
+    secondary: 'Taguig, Metro Manila',
+    fullLabel: 'BGC, Taguig, Metro Manila',
+  },
+  {
+    id: 'quick-ceb',
+    primary: 'Cebu City',
+    secondary: 'Central Visayas, Philippines',
+    fullLabel: 'Cebu City, Philippines',
+  },
+  {
+    id: 'quick-dvo',
+    primary: 'Davao City',
+    secondary: 'Davao Region, Philippines',
+    fullLabel: 'Davao City, Philippines',
+  },
+];
+
+function dedupeSuggestions(items: Omit<LocationSuggestion, 'id'>[], prefix: string): LocationSuggestion[] {
+  const seen = new Set<string>();
+  const unique: LocationSuggestion[] = [];
+  for (const item of items) {
+    if (!item.primary || seen.has(item.fullLabel.toLowerCase())) continue;
+    seen.add(item.fullLabel.toLowerCase());
+    unique.push({ ...item, id: `${prefix}-${unique.length}` });
+  }
+  return unique;
+}
+
+async function fetchFromPhoton(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`,
+    { signal },
+  );
+  if (!res.ok) throw new Error('Photon API error');
+  const data = (await res.json()) as {
+    features?: Array<{
+      properties?: {
+        name?: string;
+        city?: string;
+        town?: string;
+        state?: string;
+        country?: string;
+      };
+    }>;
+  };
+  const raw = (data.features ?? []).map((feat) => {
+    const p = feat.properties ?? {};
+    const primary = p.name || p.city || p.town || p.state || '';
+    const locality = p.city && p.city !== primary ? p.city : p.town && p.town !== primary ? p.town : '';
+    const secondary = [locality, p.state, p.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'photon');
+}
+
+async function fetchFromOpenMeteo(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`,
+    { signal },
+  );
+  if (!res.ok) throw new Error('Open-Meteo API error');
+  const data = (await res.json()) as {
+    results?: Array<{ name?: string; admin1?: string; country?: string }>;
+  };
+  const raw = (data.results ?? []).map((r) => {
+    const primary = r.name ?? '';
+    const secondary = [r.admin1, r.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'openmeteo');
+}
+
+async function fetchFromNominatim(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&limit=6&accept-language=en`,
+    { signal },
+  );
+  if (!res.ok) throw new Error('Nominatim API error');
+  const data = (await res.json()) as Array<{
+    name?: string;
+    display_name?: string;
+    address?: { city?: string; town?: string; state?: string; country?: string };
+  }>;
+  const raw = data.map((item) => {
+    const fallbackName = item.display_name?.split(',')[0]?.trim() ?? '';
+    const primary = item.name || fallbackName;
+    const addr = item.address ?? {};
+    const locality = addr.city && addr.city !== primary ? addr.city : addr.town && addr.town !== primary ? addr.town : '';
+    const secondary = [locality, addr.state, addr.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'nominatim');
+}
+
+async function fetchLocationsWithFallback(
+  query: string,
+  signal: AbortSignal,
+): Promise<LocationSuggestion[]> {
+  const providers = [fetchFromPhoton, fetchFromOpenMeteo, fetchFromNominatim];
+  for (const provider of providers) {
+    try {
+      const results = await provider(query, signal);
+      if (results.length > 0) return results;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+    }
+  }
+  return QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()));
+}
 
 function toIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -79,6 +213,68 @@ export function ContactBookingSection({
   const [copied, setCopied] = useState(false);
   const [briefCopied, setBriefCopied] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Dynamic API location autocomplete for Live Show / Event ("City & Venue")
+  const locationBoxRef = useRef<HTMLDivElement | null>(null);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationResults, setLocationResults] = useState<LocationSuggestion[]>(QUICK_LOCATIONS);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+
+  useEffect(() => {
+    if (selectedKind !== 'event' || !locationOpen) return;
+
+    const query = contextField.trim();
+    if (query.length < 2) {
+      setLocationResults(QUICK_LOCATIONS);
+      setLocationLoading(false);
+      setHighlightedIdx(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLocationLoading(true);
+      try {
+        const mapped = await fetchLocationsWithFallback(query, controller.signal);
+        setLocationResults(mapped);
+        setHighlightedIdx(mapped.length > 0 ? 0 : -1);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          const filtered = QUICK_LOCATIONS.filter((loc) =>
+            loc.fullLabel.toLowerCase().includes(query.toLowerCase()),
+          );
+          setLocationResults(filtered);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLocationLoading(false);
+        }
+      }
+    }, 220);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [contextField, locationOpen, selectedKind]);
+
+  useEffect(() => {
+    if (!locationOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (locationBoxRef.current && !locationBoxRef.current.contains(e.target as Node)) {
+        setLocationOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [locationOpen]);
+
+  const handleSelectLocation = (item: LocationSuggestion) => {
+    setContextField(item.fullLabel);
+    setLocationOpen(false);
+    setHighlightedIdx(-1);
+  };
 
   useEffect(() => {
     setSubmitted(false);
@@ -494,7 +690,7 @@ export function ContactBookingSection({
                     </select>
                   </div>
 
-                  <div>
+                  <div ref={locationBoxRef} className="relative">
                     <label htmlFor="booking-context" className="block text-xs font-medium text-[#97AED6]">
                       {selectedKind === 'event'
                         ? 'City & Venue'
@@ -502,20 +698,117 @@ export function ContactBookingSection({
                           ? 'Demo or Social Link'
                           : 'Brand / Publication'}
                     </label>
-                    <input
-                      id="booking-context"
-                      type={selectedKind === 'collab' ? 'url' : 'text'}
-                      value={contextField}
-                      onChange={(e) => setContextField(e.target.value)}
-                      placeholder={
-                        selectedKind === 'event'
-                          ? 'e.g. Cagayan de Oro / Manila'
-                          : selectedKind === 'collab'
-                            ? 'https://...'
-                            : 'e.g. Publication or Brand'
-                      }
-                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
-                    />
+                    <div className="relative mt-1.5">
+                      <input
+                        id="booking-context"
+                        type={selectedKind === 'collab' ? 'url' : 'text'}
+                        value={contextField}
+                        autoComplete="off"
+                        role={selectedKind === 'event' ? 'combobox' : undefined}
+                        aria-expanded={selectedKind === 'event' ? locationOpen : undefined}
+                        aria-controls={selectedKind === 'event' ? 'booking-location-listbox' : undefined}
+                        aria-autocomplete={selectedKind === 'event' ? 'list' : undefined}
+                        onFocus={() => {
+                          if (selectedKind === 'event') setLocationOpen(true);
+                        }}
+                        onChange={(e) => {
+                          setContextField(e.target.value);
+                          if (selectedKind === 'event') setLocationOpen(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (selectedKind !== 'event' || !locationOpen) return;
+                          if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            setHighlightedIdx((prev) =>
+                              locationResults.length === 0 ? -1 : (prev + 1) % locationResults.length,
+                            );
+                          } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setHighlightedIdx((prev) =>
+                              locationResults.length === 0
+                                ? -1
+                                : (prev - 1 + locationResults.length) % locationResults.length,
+                            );
+                          } else if (e.key === 'Enter' && highlightedIdx >= 0 && locationResults[highlightedIdx]) {
+                            e.preventDefault();
+                            handleSelectLocation(locationResults[highlightedIdx]);
+                          } else if (e.key === 'Escape') {
+                            setLocationOpen(false);
+                          }
+                        }}
+                        placeholder={
+                          selectedKind === 'event'
+                            ? 'Search city or venue...'
+                            : selectedKind === 'collab'
+                              ? 'https://...'
+                              : 'e.g. Publication or Brand'
+                        }
+                        className={`w-full rounded-xl border border-white/12 bg-[#030814]/80 py-2.5 pl-3.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none ${
+                          selectedKind === 'event' ? 'pr-9' : 'pr-3.5'
+                        }`}
+                      />
+                      {selectedKind === 'event' && (
+                        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#97AED6]/60">
+                          {locationLoading ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#3D7EFF]" />
+                          ) : (
+                            <MapPin className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+
+                    {selectedKind === 'event' && locationOpen && (
+                      <ul
+                        id="booking-location-listbox"
+                        role="listbox"
+                        aria-label="Location suggestions"
+                        className="absolute right-0 left-0 z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-white/15 bg-[#060E20]/98 p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.75)] backdrop-blur-md"
+                      >
+                        {locationResults.length === 0 ? (
+                          <li className="px-3 py-2 text-xs text-[#97AED6]/70">
+                            {locationLoading ? 'Searching locations...' : 'No matching places — keep typing your venue.'}
+                          </li>
+                        ) : (
+                          locationResults.map((item, idx) => {
+                            const isHighlighted = idx === highlightedIdx;
+                            return (
+                              <li
+                                key={item.id}
+                                role="option"
+                                aria-selected={isHighlighted}
+                              >
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    handleSelectLocation(item);
+                                  }}
+                                  onMouseEnter={() => setHighlightedIdx(idx)}
+                                  className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                                    isHighlighted
+                                      ? 'bg-[#10244E] text-white'
+                                      : 'text-[#F3F5F7] hover:bg-white/5'
+                                  }`}
+                                >
+                                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3D7EFF]" />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-xs font-medium">
+                                      {item.primary}
+                                    </span>
+                                    {item.secondary && (
+                                      <span className="block truncate text-[11px] text-[#97AED6]/75">
+                                        {item.secondary}
+                                      </span>
+                                    )}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })
+                        )}
+                      </ul>
+                    )}
                   </div>
                 </div>
 
