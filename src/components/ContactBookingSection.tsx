@@ -29,7 +29,7 @@ const INQUIRY_LABELS: Record<InquiryKind, string> = {
 };
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const MANAGEMENT_EMAIL = 'kerls.music@dranoelbeatz.example';
+const MANAGEMENT_EMAIL = 'kerlscgy@gmail.com';
 
 function toIsoDate(date: Date): string {
   const y = date.getFullYear();

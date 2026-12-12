@@ -159,7 +159,7 @@ export function VinylTurntableStage({
     const isSinglesView = activeSide === 'A';
 
     return (
-      <li key={track.id} className="shrink-0 pt-5">
+      <li key={track.id} className="shrink-0 pt-9">
         <button
           type="button"
           onClick={() => onSelectTrack(track)}
@@ -172,7 +172,7 @@ export function VinylTurntableStage({
           {/* 3D Vinyl Record Sleeve Container */}
           <span
             data-active={isActive ? 'true' : 'false'}
-            className={`kerls-crate-sleeve relative block aspect-square w-full shrink-0`}
+            className="kerls-crate-sleeve relative block aspect-square w-full shrink-0"
           >
             {/* Inner black vinyl disc edge peeking smoothly out of top sleeve pocket */}
             <span
@@ -186,9 +186,9 @@ export function VinylTurntableStage({
               }}
             />
 
-            {/* Square Sleeve Pocket */}
+            {/* Square Sleeve Pocket (absolute inset-0 prevents portrait images from stretching aspect-square) */}
             <span
-              className={`relative block h-full w-full overflow-hidden rounded-[4px] border bg-[#030814] shadow-[0_14px_28px_rgba(0,0,0,0.85)] transition-colors duration-300 ${
+              className={`absolute inset-0 block overflow-hidden rounded-[4px] border bg-[#030814] shadow-[0_14px_28px_rgba(0,0,0,0.85)] transition-colors duration-300 ${
                 isActive
                   ? 'border-[#C83E4D] ring-1 ring-[#C83E4D]/70'
                   : 'border-white/20 group-hover:border-white/50'
@@ -198,7 +198,7 @@ export function VinylTurntableStage({
                 src={thumbArt}
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
               />
             </span>
           </span>
@@ -388,7 +388,7 @@ export function VinylTurntableStage({
                   key={`vinyl-slide-${currentTrack.id}`}
                   initial={prefersReducedMotion ? false : { x: 40, opacity: 0.4 }}
                   animate={{
-                    x: isPlaying || isScratching ? 156 : 126,
+                    x: isPlaying || isScratching ? 168 : 132,
                     opacity: 1,
                   }}
                   transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
@@ -447,7 +447,7 @@ export function VinylTurntableStage({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="group absolute left-2 z-20 h-48 w-48 cursor-pointer overflow-hidden rounded-[3px] border border-white/20 bg-[#030814] shadow-[0_28px_65px_rgba(0,0,0,0.92)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] sm:left-4 sm:h-56 sm:w-56"
+                    className="group absolute left-2 z-20 h-[276px] w-[276px] cursor-pointer overflow-hidden rounded-[3px] border border-white/20 bg-[#030814] shadow-[0_28px_65px_rgba(0,0,0,0.92)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] sm:left-4 sm:h-[316px] sm:w-[316px]"
                   >
                     <img
                       src={coverArt}
@@ -488,7 +488,7 @@ export function VinylTurntableStage({
           {/* Clean Spaced Vinyl Record Container Shelf */}
           <div className="relative z-10 mt-10">
             <div className="mx-auto max-w-6xl rounded-t-2xl border-x border-t border-white/12 bg-gradient-to-b from-[#0A142B]/70 to-[#040916]/90 px-4 pt-4 pb-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] sm:px-6">
-              <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+              <div className="overflow-x-auto pb-1 lg:overflow-visible" style={{ scrollbarWidth: 'none' }}>
                 <ul
                   aria-label="Vinyl record containers"
                   className={`mx-auto flex w-max min-w-full items-end justify-center px-2 ${

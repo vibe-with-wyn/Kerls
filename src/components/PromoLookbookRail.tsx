@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { LOOKBOOK_FRAMES, LookbookFrame } from '../data/catalog';
@@ -11,7 +11,6 @@ export function PromoLookbookRail() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const titleId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
 
@@ -159,10 +158,6 @@ export function PromoLookbookRail() {
                         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030814]/75 via-transparent to-transparent opacity-55 transition-opacity duration-500 group-hover:opacity-85"
                       />
                     </div>
-
-                    <p className="mt-4 px-1 font-serif text-2xl italic tracking-tight text-[#F3F5F7] transition-colors duration-300 group-hover:text-white">
-                      {frame.caption}
-                    </p>
                   </button>
                 </MorphPiece>
               </motion.li>
@@ -186,17 +181,18 @@ export function PromoLookbookRail() {
       {/* Exhibition Lightbox Dialog with thumbnail strip */}
       <dialog
         ref={dialogRef}
-        aria-labelledby={titleId}
+        aria-label="Visuals & Stills preview"
         onClose={() => setActiveIndex(null)}
         {...({ closedby: 'any' } as Record<string, string>)}
         className="m-auto w-[min(94vw,760px)] rounded-[24px] p-0 shadow-2xl"
       >
         {activeFrame && activeIndex !== null && (
           <div className="flex flex-col bg-[#060E20] text-[#F3F5F7]">
-            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-              <h3 id={titleId} className="font-serif text-2xl italic text-[#F3F5F7]">
-                {activeFrame.caption}
-              </h3>
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-3.5">
+              <span className="font-mono text-xs tracking-[0.16em] text-[#97AED6]">
+                {String(activeIndex + 1).padStart(2, '0')} /{' '}
+                {String(LOOKBOOK_FRAMES.length).padStart(2, '0')}
+              </span>
 
               <button
                 type="button"
@@ -249,30 +245,23 @@ export function PromoLookbookRail() {
                 ))}
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs tracking-[0.16em] text-[#97AED6]">
-                  {String(activeIndex + 1).padStart(2, '0')} /{' '}
-                  {String(LOOKBOOK_FRAMES.length).padStart(2, '0')}
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => stepFrame(-1)}
-                    aria-label="Previous still"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E]"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepFrame(1)}
-                    aria-label="Next still"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E]"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => stepFrame(-1)}
+                  aria-label="Previous still"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepFrame(1)}
+                  aria-label="Next still"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
