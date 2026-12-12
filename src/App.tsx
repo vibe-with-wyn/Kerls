@@ -233,7 +233,7 @@ export function App() {
                     : 'text-[#97AED6] hover:text-white'
                 }`}
               >
-                Unrequited Love
+                Album
               </a>
               <a
                 href={currentPage === 'journey' ? '/#platforms' : '#platforms'}
@@ -507,7 +507,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      Unrequited Love
+                      Album
                     </a>
                   </li>
                   <li>
