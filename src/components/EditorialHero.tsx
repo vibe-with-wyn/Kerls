@@ -100,10 +100,24 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
             <button
               type="button"
               onClick={onBookEvent}
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#F3F5F7] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] text-[#060E20] uppercase transition-colors hover:bg-[#C83E4D] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3F5F7]"
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+                e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+              }}
+              className="group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-full bg-[#C83E4D] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] text-white uppercase shadow-[0_4px_12px_rgba(200,62,77,0.16),inset_0_1px_0_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.2,0,0,1)] hover:-translate-y-0.5 hover:bg-[#d24756] hover:shadow-[0_8px_18px_rgba(200,62,77,0.24),inset_0_1px_0_rgba(255,255,255,0.28)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E86D7A] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
-              <CalendarCheck className="h-3.5 w-3.5" />
-              Book for Events
+              {/* Material 3 pointer-tracked radial state layer */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-100"
+                style={{
+                  background:
+                    'radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.24), transparent 72%)',
+                }}
+              />
+              <CalendarCheck className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-110" />
+              <span className="relative z-10">Book for Events</span>
             </button>
 
             <a
