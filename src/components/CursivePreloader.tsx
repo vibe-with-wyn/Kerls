@@ -2,36 +2,17 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { KerlsSignatureSvg } from './KerlsSignatureSvg';
+import { TwilightOceanCanvas } from './TwilightOceanCanvas';
 
 interface CursivePreloaderProps {
   onComplete: (withSound: boolean) => void;
 }
 
-const CALM_MOTES = [
-  { id: 'm1', left: '8%', top: '22%', size: 3.5, dx: 10, tint: '#97AED6', duration: 9, delay: 0 },
-  { id: 'm2', left: '16%', top: '70%', size: 4.5, dx: -12, tint: '#3D7EFF', duration: 11, delay: 0.8 },
-  { id: 'm3', left: '14%', top: '44%', size: 2.5, dx: 8, tint: '#F3F5F7', duration: 8, delay: 0.3 },
-  { id: 'm4', left: '26%', top: '16%', size: 3.5, dx: -8, tint: '#C83E4D', duration: 10, delay: 1.4 },
-  { id: 'm5', left: '28%', top: '80%', size: 4, dx: 10, tint: '#3D7EFF', duration: 9.5, delay: 0.2 },
-  { id: 'm6', left: '37%', top: '28%', size: 2.5, dx: 6, tint: '#F3F5F7', duration: 8.5, delay: 1.7 },
-  { id: 'm7', left: '42%', top: '86%', size: 3.5, dx: -10, tint: '#97AED6', duration: 10.5, delay: 0.5 },
-  { id: 'm8', left: '54%', top: '14%', size: 3, dx: 8, tint: '#97AED6', duration: 9.5, delay: 1.2 },
-  { id: 'm9', left: '61%', top: '84%', size: 4, dx: -8, tint: '#3D7EFF', duration: 10, delay: 0.9 },
-  { id: 'm10', left: '66%', top: '22%', size: 3, dx: -10, tint: '#F3F5F7', duration: 8.5, delay: 1.1 },
-  { id: 'm11', left: '74%', top: '76%', size: 4.5, dx: 12, tint: '#3D7EFF', duration: 11, delay: 0.4 },
-  { id: 'm12', left: '79%', top: '38%', size: 4.5, dx: -10, tint: '#3D7EFF', duration: 11.5, delay: 0.3 },
-  { id: 'm13', left: '85%', top: '64%', size: 3.5, dx: -12, tint: '#C83E4D', duration: 10.5, delay: 1.6 },
-  { id: 'm14', left: '90%', top: '20%', size: 3, dx: -6, tint: '#F3F5F7', duration: 8.8, delay: 0.7 },
-  { id: 'm15', left: '92%', top: '48%', size: 3.5, dx: -10, tint: '#97AED6', duration: 9.8, delay: 1.9 },
-  { id: 'm16', left: '6%', top: '58%', size: 3, dx: 12, tint: '#C83E4D', duration: 10.2, delay: 1.3 },
-  { id: 'm17', left: '21%', top: '52%', size: 3, dx: 8, tint: '#3D7EFF', duration: 9.2, delay: 2.0 },
-  { id: 'm18', left: '72%', top: '54%', size: 3, dx: -8, tint: '#97AED6', duration: 9.6, delay: 1.5 },
-];
-
 export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
   const prefersReducedMotion = useReducedMotion();
   const [exiting, setExiting] = useState(false);
   const doneRef = useRef(false);
+  const idleEnergyRef = useRef(0);
 
   const finish = (withSound: boolean) => {
     if (doneRef.current) return;
@@ -98,40 +79,13 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
             />
           </svg>
 
-          {/* Calm drifting twilight motes */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {CALM_MOTES.map((mote) => (
-              <motion.span
-                key={mote.id}
-                initial={{ opacity: prefersReducedMotion ? 0.35 : 0.15, x: 0, y: 0 }}
-                animate={
-                  prefersReducedMotion
-                    ? { opacity: 0.35 }
-                    : { opacity: [0.15, 0.56, 0.15], x: [0, mote.dx, 0], y: [0, -24, 0] }
-                }
-                transition={{
-                  duration: mote.duration,
-                  delay: mote.delay,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="absolute rounded-full"
-                style={{
-                  left: mote.left,
-                  top: mote.top,
-                  width: `${mote.size}px`,
-                  height: `${mote.size}px`,
-                  backgroundColor: mote.tint,
-                  boxShadow: `0 0 14px ${mote.tint}`,
-                }}
-              />
-            ))}
-          </div>
+          {/* Same astrophotography starfield & twilight waves as main background */}
+          <TwilightOceanCanvas isPlaying={false} audioEnergyRef={idleEnergyRef} />
 
           <div aria-hidden="true" />
 
           <div className="relative z-10 flex flex-col items-center">
-            <div className="relative w-[min(80vw,340px)]">
+            <div className="relative w-[min(80vw,340px)] -translate-x-4 sm:-translate-x-6">
               <KerlsSignatureSvg mode="mount" />
             </div>
 

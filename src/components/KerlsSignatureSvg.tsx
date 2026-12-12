@@ -3,34 +3,22 @@ import { motion, useReducedMotion } from 'motion/react';
 
 export const KERLS_STROKE_CURVES = [
   {
-    id: 'k-arch',
-    d: 'M 118 88 C 146 30, 214 16, 206 48 C 198 78, 174 110, 152 148',
-    delay: 0.05,
-    duration: 0.7,
+    id: 'k-arch-stem',
+    d: 'M 34 115 C 30 96, 84 54, 152 30 C 194 15, 212 18, 206 38 C 194 74, 166 132, 134 194',
+    delay: 0.04,
+    duration: 0.72,
   },
   {
-    id: 'k-cross-bar',
-    d: 'M 114 90 C 150 89, 188 92, 224 98',
-    delay: 0.28,
-    duration: 0.42,
+    id: 'k-kick-arm',
+    d: 'M 134 194 C 158 164, 198 144, 220 148 C 232 150, 228 138, 212 126 C 190 110, 166 94, 154 96 C 146 98, 150 112, 166 106 C 196 93, 236 69, 272 44',
+    delay: 0.34,
+    duration: 0.78,
   },
   {
-    id: 'k-kick',
-    d: 'M 234 52 C 212 74, 188 94, 166 104 C 190 100, 214 114, 226 138 C 204 134, 174 138, 156 148',
-    delay: 0.48,
-    duration: 0.62,
-  },
-  {
-    id: 'erls-script',
-    d: 'M 204 108 C 213 106, 219 98, 215 93 C 210 89, 203 98, 207 107 C 211 114, 221 109, 227 97 L 232 89 C 235 93, 239 92, 242 89 C 239 100, 238 109, 245 109 C 254 109, 268 76, 271 60 C 273 51, 267 53, 263 65 C 259 84, 256 105, 262 109 C 268 112, 277 100, 283 90 C 288 94, 289 105, 282 110 C 276 113, 273 109, 279 104 C 285 100, 297 97, 308 95',
-    delay: 0.72,
-    duration: 0.85,
-  },
-  {
-    id: 'anino-underline',
-    d: 'M 164 150 C 216 141, 274 143, 314 148',
-    delay: 1.28,
-    duration: 0.45,
+    id: 'k-crossbar-erls',
+    d: 'M 34 115 C 34 120, 44 120, 62 120 C 118 120, 184 119, 232 117 C 242 116, 250 108, 246 102 C 241 97, 232 108, 237 120 C 241 128, 252 121, 258 104 C 261 101, 266 103, 269 101 C 265 112, 263 122, 270 122 C 280 122, 298 82, 305 58 C 308 48, 301 50, 295 66 C 287 88, 278 117, 282 123 C 286 127, 296 112, 301 102 C 306 108, 305 120, 296 125 C 289 128, 287 123, 294 118 C 301 114, 310 109, 316 105',
+    delay: 0.62,
+    duration: 1.05,
   },
 ];
 
@@ -45,7 +33,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
 
   return (
     <svg
-      viewBox="102 20 224 144"
+      viewBox="18 10 316 196"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
@@ -57,7 +45,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
           <feDropShadow
             dx="0"
             dy="0"
-            stdDeviation="4.5"
+            stdDeviation="5.5"
             floodColor="#C83E4D"
             floodOpacity="0.92"
           />
@@ -80,7 +68,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
               key={`${curve.id}-glow`}
               d={curve.d}
               stroke="#C83E4D"
-              strokeWidth={6.5}
+              strokeWidth={9.5}
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{
@@ -96,7 +84,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
               key={`${curve.id}-glow`}
               d={curve.d}
               stroke="#C83E4D"
-              strokeWidth={6.5}
+              strokeWidth={9.5}
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{
@@ -126,7 +114,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
               key={`${curve.id}-core`}
               d={curve.d}
               stroke="#F3F5F7"
-              strokeWidth={2.9}
+              strokeWidth={4.2}
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{
@@ -142,7 +130,7 @@ export function KerlsSignatureSvg({ mode = 'mount', className = 'w-full' }: Kerl
               key={`${curve.id}-core`}
               d={curve.d}
               stroke="#F3F5F7"
-              strokeWidth={2.9}
+              strokeWidth={4.2}
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{
