@@ -213,6 +213,8 @@ export function ContactBookingSection({
   const [copied, setCopied] = useState(false);
   const [briefCopied, setBriefCopied] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendStatus, setSendStatus] = useState<'idle' | 'sent' | 'fallback'>('idle');
 
   // Dynamic API location autocomplete for Live Show / Event ("City & Venue")
   const locationBoxRef = useRef<HTMLDivElement | null>(null);
@@ -383,11 +385,46 @@ export function ContactBookingSection({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
-    if (!name.trim() || !hasContact || !message.trim()) return;
-    setSubmitted(true);
+    if (!name.trim() || !hasContact || !message.trim() || sending) return;
+
+    setSending(true);
+    setSendStatus('idle');
+    const label = INQUIRY_LABELS[selectedKind];
+    const subject = `[${label}] ${name}${contextField ? ` · ${contextField}` : ''}`;
+
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: subject,
+          _replyto: replyMethod === 'email' ? email.trim() : undefined,
+          _template: 'table',
+          name: name.trim(),
+          inquiryType: label,
+          preferredContact: replyMethod === 'phone' ? `Phone (${phone.trim()})` : `Email (${email.trim()})`,
+          callWindow: replyMethod === 'phone' ? callWindow : 'N/A',
+          locationOrOrg: contextField.trim() || 'N/A',
+          date: dateFlexible ? 'Flexible / TBD' : formatReadableDate(selectedDate),
+          scope: scopeOption,
+          budget: selectedKind === 'event' || selectedKind === 'sync' ? budgetRange : 'N/A',
+          message: message.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('Email dispatch failed');
+      setSendStatus('sent');
+    } catch {
+      setSendStatus('fallback');
+    } finally {
+      setSending(false);
+      setSubmitted(true);
+    }
   };
 
   const dateDisplay = dateFlexible
@@ -548,13 +585,26 @@ export function ContactBookingSection({
             {submitted ? (
               <div className="rounded-2xl border border-[#3D7EFF]/35 bg-[#10244E]/75 p-6">
                 <p className="font-serif text-3xl italic text-[#F3F5F7]">
-                  {replyMethod === 'phone' ? `Callback request ready for ${name}` : `Inquiry ready for ${name}`}
+                  {sendStatus === 'sent'
+                    ? `Inquiry sent for ${name}`
+                    : replyMethod === 'phone'
+                      ? `Callback request ready for ${name}`
+                      : `Inquiry ready for ${name}`}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[#97AED6]">
                   {INQUIRY_LABELS[selectedKind]} · {dateDisplay}
                   {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
                   {contextField ? ` · ${contextField}` : ''}
                 </p>
+                {sendStatus === 'sent' ? (
+                  <p className="mt-2 text-xs text-[#97AED6]/85">
+                    Delivered to <span className="text-[#F3F5F7]">{MANAGEMENT_EMAIL}</span>. You can also send via your email app or copy a copy below.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-[#E86D7A]/90">
+                    Direct web delivery was unavailable—use your email app or copy the inquiry details below to send to {MANAGEMENT_EMAIL}.
+                  </p>
+                )}
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
@@ -925,10 +975,20 @@ export function ContactBookingSection({
                   </span>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-6 py-2.5 text-xs font-semibold tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
+                    disabled={sending}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-6 py-2.5 text-xs font-semibold tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
                   >
-                    <Send className="h-3.5 w-3.5" />
-                    Prepare Inquiry
+                    {sending ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        Send Inquiry
+                      </>
+                    )}
                   </button>
                 </div>
               </form>
