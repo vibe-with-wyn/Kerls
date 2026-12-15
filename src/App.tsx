@@ -17,6 +17,7 @@ import { PromoLookbookRail } from './components/PromoLookbookRail';
 import { StudioVaultSection } from './components/StudioVaultSection';
 import { ContactBookingSection, InquiryKind } from './components/ContactBookingSection';
 import { AudioDock } from './components/AudioDock';
+import { preloadBackgroundCatalog } from './utils/assetPreloader';
 
 const loadSoulLoungeStage = () =>
   import('./components/SoulLoungeStage').then((m) => ({ default: m.SoulLoungeStage }));
@@ -144,6 +145,7 @@ export function App() {
   const handlePreloaderComplete = useCallback(
     (withSound: boolean) => {
       setPreloaderDone(true);
+      preloadBackgroundCatalog();
       if (withSound) {
         setCurrentTrack(UNREQUITED_LOVE_TRACKS[0]);
         setActiveSide('B');

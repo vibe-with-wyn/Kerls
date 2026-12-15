@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { KerlsSignatureSvg } from './KerlsSignatureSvg';
 import { TwilightOceanCanvas } from './TwilightOceanCanvas';
+import { preloadEssentialAssets } from '../utils/assetPreloader';
 
 interface CursivePreloaderProps {
   onComplete: (withSound: boolean) => void;
@@ -11,8 +12,28 @@ interface CursivePreloaderProps {
 export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
   const prefersReducedMotion = useReducedMotion();
   const [exiting, setExiting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [ready, setReady] = useState(false);
   const doneRef = useRef(false);
   const idleEnergyRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const minDrawMs = prefersReducedMotion ? 120 : 1150;
+    const minTimer = new Promise<void>((resolve) => window.setTimeout(resolve, minDrawMs));
+
+    Promise.all([preloadEssentialAssets((ratio) => active && setProgress(ratio), 3500), minTimer]).then(
+      () => {
+        if (!active) return;
+        setProgress(1);
+        setReady(true);
+      }
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [prefersReducedMotion]);
 
   const finish = (withSound: boolean) => {
     if (doneRef.current) return;
@@ -89,39 +110,58 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
               <KerlsSignatureSvg mode="mount" />
             </div>
 
-            <motion.div
-              initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: prefersReducedMotion ? 0 : 1.15 }}
-              className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
-            >
-              <button
-                type="button"
-                onClick={() => finish(true)}
-                className="group inline-flex items-center gap-2.5 rounded-full border border-[#C83E4D]/70 bg-[#C83E4D]/20 px-6 py-3 text-xs font-semibold tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D] hover:bg-[#C83E4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
-              >
-                <Volume2 className="h-3.5 w-3.5 text-[#E86D7A] transition-colors group-hover:text-white" />
-                Enter with Sound
-              </button>
+            <div className="mt-8 flex min-h-[46px] items-center justify-center">
+              <AnimatePresence mode="wait">
+                {!ready ? (
+                  <motion.div
+                    key="loading-status"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                    aria-live="polite"
+                    className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] text-[#97AED6]/85 uppercase"
+                  >
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E86D7A]" />
+                    <span>Preparing Stage · {Math.round(progress * 100)}%</span>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="enter-actions"
+                    initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex flex-wrap items-center justify-center gap-3.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => finish(true)}
+                      className="group inline-flex items-center gap-2.5 rounded-full border border-[#C83E4D]/70 bg-[#C83E4D]/20 px-6 py-3 text-xs font-semibold tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D] hover:bg-[#C83E4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
+                    >
+                      <Volume2 className="h-3.5 w-3.5 text-[#E86D7A] transition-colors group-hover:text-white" />
+                      Enter with Sound
+                    </button>
 
-              <button
-                type="button"
-                onClick={() => finish(false)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-medium tracking-[0.14em] text-[#97AED6] uppercase transition-colors hover:border-white/35 hover:text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
-              >
-                <VolumeX className="h-3.5 w-3.5" />
-                Enter Without Sound
-              </button>
-            </motion.div>
+                    <button
+                      type="button"
+                      onClick={() => finish(false)}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-medium tracking-[0.14em] text-[#97AED6] uppercase transition-colors hover:border-white/35 hover:text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
+                    >
+                      <VolumeX className="h-3.5 w-3.5" />
+                      Enter Without Sound
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
 
           <div className="relative z-10 h-[2px] w-full max-w-xs overflow-hidden rounded-full bg-white/10">
             <motion.div
               className="h-full origin-left bg-gradient-to-r from-[#3D7EFF] via-[#F3F5F7] to-[#C83E4D]"
-              initial={{ scaleX: prefersReducedMotion ? 1 : 0 }}
-              animate={{ scaleX: 1 }}
+              animate={{ scaleX: Math.max(0.08, progress) }}
               transition={{
-                duration: prefersReducedMotion ? 0.2 : 1.5,
+                duration: prefersReducedMotion ? 0.1 : 0.35,
                 ease: [0.22, 1, 0.36, 1],
               }}
             />
