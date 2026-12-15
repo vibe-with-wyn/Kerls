@@ -584,7 +584,24 @@ export function App() {
             </div>
 
             <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 font-mono text-[11px] tracking-[0.16em] text-[#97AED6]/70 uppercase">
-              <span>© 2026 Kerls</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>© 2026 Kerls</span>
+                <span aria-hidden="true" className="text-white/20">
+                  ·
+                </span>
+                <span>
+                  Developed by:{' '}
+                  <a
+                    href="https://wendellapura.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1 text-[#97AED6] underline decoration-white/15 underline-offset-4 transition-colors hover:text-[#F3F5F7] hover:decoration-[#E86D7A]/60"
+                  >
+                    Wendel Lapura
+                    <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                  </a>
+                </span>
+              </div>
               <a
                 href="#top"
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F3F5F7]"
