@@ -8,6 +8,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   RotateCcw,
   Send,
@@ -31,6 +32,9 @@ const INQUIRY_LABELS: Record<InquiryKind, string> = {
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'kerlscgy@gmail.com';
+const MESSENGER_URL = 'https://www.facebook.com/messages/t/kerlsssss';
+const WEB3FORMS_ACCESS_KEY = '42a86fce-0b17-4651-ab2b-396567fad980';
+const LOCATION_CACHE = new Map<string, LocationSuggestion[]>();
 
 interface LocationSuggestion {
   id: string;
@@ -149,20 +153,72 @@ async function fetchFromNominatim(query: string, signal: AbortSignal): Promise<L
   return dedupeSuggestions(raw, 'nominatim');
 }
 
+function withTimeoutSignal(parentSignal: AbortSignal, timeoutMs: number): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (parentSignal.aborted) {
+    controller.abort();
+  } else {
+    parentSignal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      window.clearTimeout(timer);
+      parentSignal.removeEventListener('abort', onParentAbort);
+    },
+  };
+}
+
+async function runProviderWithTimeout(
+  provider: (q: string, s: AbortSignal) => Promise<LocationSuggestion[]>,
+  query: string,
+  parentSignal: AbortSignal,
+  timeoutMs = 2000,
+): Promise<LocationSuggestion[]> {
+  const { signal, cleanup } = withTimeoutSignal(parentSignal, timeoutMs);
+  try {
+    const results = await provider(query, signal);
+    if (results.length === 0) throw new Error('Empty results');
+    return results;
+  } finally {
+    cleanup();
+  }
+}
+
 async function fetchLocationsWithFallback(
   query: string,
   signal: AbortSignal,
 ): Promise<LocationSuggestion[]> {
-  const providers = [fetchFromPhoton, fetchFromOpenMeteo, fetchFromNominatim];
-  for (const provider of providers) {
-    try {
-      const results = await provider(query, signal);
-      if (results.length > 0) return results;
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') throw err;
-    }
+  const cacheKey = query.toLowerCase();
+  const cached = LOCATION_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    // Race Open-Meteo (fast CDN) + Photon (venues) in parallel so whichever responds first wins
+    const fastResults = await Promise.any([
+      runProviderWithTimeout(fetchFromOpenMeteo, query, signal, 2000),
+      runProviderWithTimeout(fetchFromPhoton, query, signal, 2000),
+    ]);
+    LOCATION_CACHE.set(cacheKey, fastResults);
+    return fastResults;
+  } catch (err) {
+    if (signal.aborted) throw err;
   }
-  return QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()));
+
+  try {
+    const nominatimResults = await runProviderWithTimeout(fetchFromNominatim, query, signal, 2500);
+    LOCATION_CACHE.set(cacheKey, nominatimResults);
+    return nominatimResults;
+  } catch (err) {
+    if (signal.aborted) throw err;
+  }
+
+  return QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(cacheKey));
 }
 
 function toIsoDate(date: Date): string {
@@ -200,10 +256,11 @@ export function ContactBookingSection({
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [dateFlexible, setDateFlexible] = useState(false);
 
-  const [replyMethod, setReplyMethod] = useState<'email' | 'phone'>('email');
+  const [replyMethod, setReplyMethod] = useState<'email' | 'phone' | 'messenger'>('email');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [messengerHandle, setMessengerHandle] = useState('');
   const [callWindow, setCallWindow] = useState('Afternoon (1 PM – 5 PM)');
   const [contextField, setContextField] = useState('');
   const [scopeOption, setScopeOption] = useState('Solo Set (30–45 min)');
@@ -234,6 +291,22 @@ export function ContactBookingSection({
       return;
     }
 
+    const cached = LOCATION_CACHE.get(query.toLowerCase());
+    if (cached) {
+      setLocationResults(cached);
+      setLocationLoading(false);
+      setHighlightedIdx(cached.length > 0 ? 0 : -1);
+      return;
+    }
+
+    const instantMatches = QUICK_LOCATIONS.filter((loc) =>
+      loc.fullLabel.toLowerCase().includes(query.toLowerCase()),
+    );
+    if (instantMatches.length > 0) {
+      setLocationResults(instantMatches);
+      setHighlightedIdx(0);
+    }
+
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLocationLoading(true);
@@ -242,18 +315,15 @@ export function ContactBookingSection({
         setLocationResults(mapped);
         setHighlightedIdx(mapped.length > 0 ? 0 : -1);
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          const filtered = QUICK_LOCATIONS.filter((loc) =>
-            loc.fullLabel.toLowerCase().includes(query.toLowerCase()),
-          );
-          setLocationResults(filtered);
+        if ((err as Error).name !== 'AbortError' && !controller.signal.aborted) {
+          setLocationResults(instantMatches);
         }
       } finally {
         if (!controller.signal.aborted) {
           setLocationLoading(false);
         }
       }
-    }, 220);
+    }, 120);
 
     return () => {
       controller.abort();
@@ -349,10 +419,16 @@ export function ContactBookingSection({
 
   const buildBriefText = () => {
     const label = INQUIRY_LABELS[selectedKind];
+    const contactSummary =
+      replyMethod === 'phone'
+        ? `Phone Call (${phone})`
+        : replyMethod === 'messenger'
+          ? `Messenger (${messengerHandle})`
+          : `Email (${email})`;
     return [
       `Inquiry: ${label}`,
       `From: ${name}`,
-      `Preferred Contact: ${replyMethod === 'phone' ? `Phone Call (${phone})` : `Email (${email})`}`,
+      `Preferred Contact: ${contactSummary}`,
       replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
       contextField
         ? `${selectedKind === 'event' ? 'City / Venue' : 'Organization / Link'}: ${contextField}`
@@ -387,37 +463,99 @@ export function ContactBookingSection({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
+    const hasContact =
+      replyMethod === 'phone'
+        ? Boolean(phone.trim())
+        : replyMethod === 'messenger'
+          ? Boolean(messengerHandle.trim())
+          : Boolean(email.trim());
     if (!name.trim() || !hasContact || !message.trim() || sending) return;
 
     setSending(true);
     setSendStatus('idle');
     const label = INQUIRY_LABELS[selectedKind];
-    const subject = `[${label}] ${name}${contextField ? ` · ${contextField}` : ''}`;
+    const cleanName = name.trim();
+    const subject = `New ${label} Inquiry from ${cleanName}${contextField.trim() ? ` (${contextField.trim()})` : ''}`;
+    const preferredContact =
+      replyMethod === 'phone'
+        ? `Phone Call — ${phone.trim()}`
+        : replyMethod === 'messenger'
+          ? `Messenger — ${messengerHandle.trim()}`
+          : `Email — ${email.trim()}`;
+
+    const locationLabel =
+      selectedKind === 'event'
+        ? 'City & Venue'
+        : selectedKind === 'collab'
+          ? 'Demo or Social Link'
+          : 'Brand or Publication';
+
+    const scopeLabel =
+      selectedKind === 'event'
+        ? 'Event Format & Setup'
+        : selectedKind === 'collab'
+          ? 'Collaboration Type'
+          : selectedKind === 'sync'
+            ? 'Usage Scope'
+            : 'Interview Format';
+
+    const formattedFields: Record<string, string> = {
+      Name: cleanName,
+      'Inquiry Type': label,
+      'Preferred Contact': preferredContact,
+      ...(replyMethod === 'phone' ? { 'Best Time to Call': callWindow } : {}),
+      ...(contextField.trim() ? { [locationLabel]: contextField.trim() } : {}),
+      'Preferred Date': dateFlexible ? 'Flexible Date' : formatReadableDate(selectedDate),
+      [scopeLabel]: scopeOption,
+      ...(selectedKind === 'event' || selectedKind === 'sync' ? { 'Estimated Budget': budgetRange } : {}),
+      Notes: message.trim(),
+    };
 
     try {
-      const res = await fetch(`https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          _subject: subject,
-          _replyto: replyMethod === 'email' ? email.trim() : undefined,
-          _template: 'table',
-          name: name.trim(),
-          inquiryType: label,
-          preferredContact: replyMethod === 'phone' ? `Phone (${phone.trim()})` : `Email (${email.trim()})`,
-          callWindow: replyMethod === 'phone' ? callWindow : 'N/A',
-          locationOrOrg: contextField.trim() || 'N/A',
-          date: dateFlexible ? 'Flexible / TBD' : formatReadableDate(selectedDate),
-          scope: scopeOption,
-          budget: selectedKind === 'event' || selectedKind === 'sync' ? budgetRange : 'N/A',
-          message: message.trim(),
-        }),
-      });
-      if (!res.ok) throw new Error('Email dispatch failed');
+      let delivered = false;
+
+      // Primary: Web3Forms
+      try {
+        const web3Res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject,
+            from_name: `${cleanName} via Kerls Booking`,
+            ...(replyMethod === 'email' ? { email: email.trim(), replyto: email.trim() } : {}),
+            ...formattedFields,
+          }),
+        });
+        if (web3Res.ok) {
+          const web3Data = (await web3Res.json()) as { success?: boolean };
+          if (web3Data.success !== false) delivered = true;
+        }
+      } catch {
+        // Fall through to FormSubmit secondary fallback
+      }
+
+      // Secondary fallback: FormSubmit
+      if (!delivered) {
+        const formSubmitRes = await fetch(`https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            _subject: subject,
+            ...(replyMethod === 'email' ? { _replyto: email.trim() } : {}),
+            _template: 'table',
+            ...formattedFields,
+          }),
+        });
+        if (!formSubmitRes.ok) throw new Error('Email dispatch failed');
+      }
+
       setSendStatus('sent');
     } catch {
       setSendStatus('fallback');
@@ -594,6 +732,7 @@ export function ContactBookingSection({
                 <p className="mt-2 text-sm leading-relaxed text-[#97AED6]">
                   {INQUIRY_LABELS[selectedKind]} · {dateDisplay}
                   {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
+                  {replyMethod === 'messenger' ? ` · Messenger ${messengerHandle}` : ''}
                   {contextField ? ` · ${contextField}` : ''}
                 </p>
                 {sendStatus === 'sent' ? (
@@ -669,6 +808,19 @@ export function ContactBookingSection({
                       <Phone className="h-3 w-3" />
                       Phone Call
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setReplyMethod('messenger')}
+                      aria-pressed={replyMethod === 'messenger'}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                        replyMethod === 'messenger'
+                          ? 'bg-[#3D7EFF] text-white'
+                          : 'text-[#97AED6] hover:text-white'
+                      }`}
+                    >
+                      <MessageCircle className="h-3 w-3" />
+                      Messenger
+                    </button>
                   </div>
                 </div>
 
@@ -700,6 +852,21 @@ export function ContactBookingSection({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+63 9XX XXX XXXX"
+                        className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                      />
+                    </div>
+                  ) : replyMethod === 'messenger' ? (
+                    <div>
+                      <label htmlFor="booking-messenger" className="block text-xs font-medium text-[#97AED6]">
+                        Your FB / Messenger *
+                      </label>
+                      <input
+                        id="booking-messenger"
+                        type="text"
+                        required
+                        value={messengerHandle}
+                        onChange={(e) => setMessengerHandle(e.target.value)}
+                        placeholder="FB name or m.me/username"
                         className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
                       />
                     </div>
@@ -970,9 +1137,20 @@ export function ContactBookingSection({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <span className="font-mono text-[11px] text-[#97AED6]">
-                    Date: <span className="text-[#F3F5F7]">{dateDisplay}</span>
-                  </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-[11px] text-[#97AED6]">
+                      Direct: <span className="text-[#F3F5F7]">{MANAGEMENT_EMAIL}</span>
+                    </span>
+                    <a
+                      href={MESSENGER_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#3D7EFF]/45 bg-[#3D7EFF]/12 px-3.5 py-1.5 font-mono text-[11px] text-[#97AED6] transition-colors hover:border-[#3D7EFF] hover:bg-[#3D7EFF]/25 hover:text-white"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-[#3D7EFF]" />
+                      Direct Messenger
+                    </a>
+                  </div>
                   <button
                     type="submit"
                     disabled={sending}

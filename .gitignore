@@ -40,3 +40,6 @@ Desktop.ini
 /Artist/
 /Tracks/
 /Unrequited Love/
+
+# Local knowledge graph outputs & machine sidecars
+graphify-out/

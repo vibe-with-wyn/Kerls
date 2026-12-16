@@ -162,6 +162,27 @@ export function App() {
     };
   }, [preloaderDone]);
 
+  useEffect(() => {
+    if (!preloaderDone || screeningTrack) return;
+
+    const handleSpaceToggle = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, button, a, [role="button"], [role="slider"], [contenteditable="true"], dialog[open]',
+        )
+      ) {
+        return;
+      }
+      e.preventDefault();
+      handleTogglePlay();
+    };
+
+    window.addEventListener('keydown', handleSpaceToggle);
+    return () => window.removeEventListener('keydown', handleSpaceToggle);
+  }, [preloaderDone, screeningTrack, handleTogglePlay]);
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen overflow-x-clip bg-[#060E20] text-[#F3F5F7]">
