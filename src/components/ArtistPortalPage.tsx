@@ -1577,26 +1577,6 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                     }))
                   }
                 />
-                <TextInput
-                  label="Footer Developer Name"
-                  value={draft.site.footer.developerName}
-                  onChange={(v) =>
-                    setDraft((p) => ({
-                      ...p,
-                      site: { ...p.site, footer: { ...p.site.footer, developerName: v } },
-                    }))
-                  }
-                />
-                <TextInput
-                  label="Footer Developer Portfolio URL"
-                  value={draft.site.footer.developerUrl}
-                  onChange={(v) =>
-                    setDraft((p) => ({
-                      ...p,
-                      site: { ...p.site, footer: { ...p.site.footer, developerUrl: v } },
-                    }))
-                  }
-                />
               </div>
             </div>
           </section>

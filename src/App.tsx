@@ -721,14 +721,14 @@ function AppShell() {
                   ·
                 </span>
                 <span>
-                  {site.footer.developedByLabel}{' '}
+                  Developed by:{' '}
                   <a
-                    href={site.footer.developerUrl}
+                    href="https://wendellapura.vercel.app/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1 text-[#97AED6] underline decoration-white/15 underline-offset-4 transition-colors hover:text-[#F3F5F7] hover:decoration-[#E86D7A]/60"
                   >
-                    {site.footer.developerName}
+                    Wendel Lapura
                     <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                   </a>
                 </span>

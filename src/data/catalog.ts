@@ -84,9 +84,6 @@ export interface PortfolioData {
       bookingCtaLabel: string;
       spinRecordLabel: string;
       copyrightText: string;
-      developedByLabel: string;
-      developerName: string;
-      developerUrl: string;
       backToTopLabel: string;
     };
   };
