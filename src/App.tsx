@@ -1,12 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { ArrowUp, ArrowUpRight, Disc3, Mail, Radio } from 'lucide-react';
-import {
-  ALL_TRACKS,
-  ARTIST_PROFILE,
-  Track,
-  UNREQUITED_LOVE_TRACKS,
-} from './data/catalog';
+import { Track } from './data/catalog';
+import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import { TwilightOceanCanvas } from './components/TwilightOceanCanvas';
 import { CursivePreloader } from './components/CursivePreloader';
 import { KerlsSignatureSvg } from './components/KerlsSignatureSvg';
@@ -23,6 +19,8 @@ const loadSoulLoungeStage = () =>
   import('./components/SoulLoungeStage').then((m) => ({ default: m.SoulLoungeStage }));
 const loadArtistJourneyPage = () =>
   import('./components/ArtistJourneyPage').then((m) => ({ default: m.ArtistJourneyPage }));
+const loadArtistPortalPage = () =>
+  import('./components/ArtistPortalPage').then((m) => ({ default: m.ArtistPortalPage }));
 const loadVideoScreeningDialog = () =>
   import('./components/VideoScreeningDialog').then((m) => ({
     default: m.VideoScreeningDialog,
@@ -30,16 +28,33 @@ const loadVideoScreeningDialog = () =>
 
 const SoulLoungeStage = lazy(loadSoulLoungeStage);
 const ArtistJourneyPage = lazy(loadArtistJourneyPage);
+const ArtistPortalPage = lazy(loadArtistPortalPage);
 const VideoScreeningDialog = lazy(loadVideoScreeningDialog);
 
-export function App() {
-  const [preloaderDone, setPreloaderDone] = useState(false);
-  const [currentPage, setCurrentPage] = useState<'home' | 'journey'>(() =>
-    window.location.pathname === '/journey' ? 'journey' : 'home'
-  );
+type RoutePage = 'home' | 'journey' | 'portal';
+
+function getInitialRoute(): RoutePage {
+  const path = window.location.pathname;
+  if (path === '/journey') return 'journey';
+  if (path === '/portal' || path === '/admin') return 'portal';
+  return 'home';
+}
+
+function AppShell() {
+  const { data, hasDraft, clearPreviewDraft } = usePortfolio();
+  const site = data.site;
+  const profile = data.profile;
+  const singlesTracks = data.tracks.singles;
+  const albumTracks = data.tracks.album;
+  const allTracks = [...singlesTracks, ...albumTracks];
+
+  const [currentPage, setCurrentPage] = useState<RoutePage>(getInitialRoute);
+  const [preloaderDone, setPreloaderDone] = useState(() => getInitialRoute() === 'portal');
   const [activeSide, setActiveSide] = useState<'A' | 'B'>('B');
   const [musicStageOption, setMusicStageOption] = useState<'wall' | 'lounge'>('wall');
-  const [currentTrack, setCurrentTrack] = useState<Track>(UNREQUITED_LOVE_TRACKS[0]);
+  const [currentTrack, setCurrentTrack] = useState<Track>(
+    () => albumTracks[0] ?? singlesTracks[0]
+  );
   const [isPlaying, setIsPlaying] = useState(false);
   const [inquiryKind, setInquiryKind] = useState<InquiryKind>('event');
   const [screeningTrack, setScreeningTrack] = useState<Track | null>(null);
@@ -59,10 +74,32 @@ export function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setCurrentPage(window.location.pathname === '/journey' ? 'journey' : 'home');
+      const next = getInitialRoute();
+      setCurrentPage(next);
+      if (next === 'portal') setPreloaderDone(true);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Keep active track synced if edited/reordered in portal preview
+  useEffect(() => {
+    const updated = allTracks.find((t) => t.id === currentTrack?.id);
+    if (updated) {
+      setCurrentTrack(updated);
+    } else if (albumTracks[0] ?? singlesTracks[0]) {
+      setCurrentTrack(albumTracks[0] ?? singlesTracks[0]);
+    }
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openPortalPage = useCallback(() => {
+    if (window.location.pathname !== '/portal') {
+      window.history.pushState({}, '', '/portal');
+    }
+    setPreloaderDone(true);
+    setIsPlaying(false);
+    setCurrentPage('portal');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const openJourneyPage = useCallback(() => {
@@ -108,7 +145,7 @@ export function App() {
     [currentPage, navigateToPortfolio]
   );
 
-  const currentIndex = ALL_TRACKS.findIndex((t) => t.id === currentTrack.id);
+  const currentIndex = allTracks.findIndex((t) => t.id === currentTrack.id);
 
   const handleSelectTrack = useCallback(
     (track: Track) => {
@@ -133,13 +170,14 @@ export function App() {
 
   const handleStepTrack = useCallback(
     (dir: -1 | 1) => {
+      if (allTracks.length === 0) return;
       const idx = currentIndex >= 0 ? currentIndex : 0;
-      const next = ALL_TRACKS[(idx + dir + ALL_TRACKS.length) % ALL_TRACKS.length];
+      const next = allTracks[(idx + dir + allTracks.length) % allTracks.length];
       setCurrentTrack(next);
       setIsPlaying(true);
       setActiveSide(next.project === 'Singles' ? 'A' : 'B');
     },
-    [currentIndex]
+    [currentIndex, allTracks]
   );
 
   const handlePreloaderComplete = useCallback(
@@ -147,12 +185,15 @@ export function App() {
       setPreloaderDone(true);
       preloadBackgroundCatalog();
       if (withSound) {
-        setCurrentTrack(UNREQUITED_LOVE_TRACKS[0]);
-        setActiveSide('B');
-        setIsPlaying(true);
+        const openingTrack = albumTracks[0] ?? singlesTracks[0];
+        if (openingTrack) {
+          setCurrentTrack(openingTrack);
+          setActiveSide(openingTrack.project === 'Singles' ? 'A' : 'B');
+          setIsPlaying(true);
+        }
       }
     },
-    []
+    [albumTracks, singlesTracks]
   );
 
   useEffect(() => {
@@ -163,7 +204,7 @@ export function App() {
   }, [preloaderDone]);
 
   useEffect(() => {
-    if (!preloaderDone || screeningTrack) return;
+    if (!preloaderDone || screeningTrack || currentPage === 'portal') return;
 
     const handleSpaceToggle = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -183,6 +224,28 @@ export function App() {
     return () => window.removeEventListener('keydown', handleSpaceToggle);
   }, [preloaderDone, screeningTrack, handleTogglePlay]);
 
+  if (currentPage === 'portal') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="relative min-h-screen overflow-x-clip bg-[#060E20] text-[#F3F5F7]">
+          <TwilightOceanCanvas isPlaying={false} audioEnergyRef={audioEnergyRef} />
+          <Suspense
+            fallback={
+              <div className="relative z-20 flex min-h-screen items-center justify-center font-mono text-xs tracking-[0.2em] text-[#97AED6] uppercase">
+                Loading Kerls Portal…
+              </div>
+            }
+          >
+            <ArtistPortalPage
+              onPreviewPortfolio={() => navigateToPortfolio('#top')}
+              onExitPortal={() => navigateToPortfolio('#top')}
+            />
+          </Suspense>
+        </div>
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen overflow-x-clip bg-[#060E20] text-[#F3F5F7]">
@@ -194,6 +257,27 @@ export function App() {
         />
 
         {!preloaderDone && <CursivePreloader onComplete={handlePreloaderComplete} />}
+
+        {hasDraft && (
+          <div className="fixed bottom-24 left-6 z-40 flex flex-wrap items-center gap-2.5 rounded-full border border-[#3D7EFF]/45 bg-[#0A1838]/95 px-4 py-2 font-mono text-[10px] tracking-[0.14em] text-[#F3F5F7] uppercase shadow-2xl backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-[#3D7EFF]" />
+            <span>Draft Preview Active</span>
+            <button
+              type="button"
+              onClick={openPortalPage}
+              className="rounded-full bg-[#3D7EFF] px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-[#5B8CFF]"
+            >
+              Back to Portal
+            </button>
+            <button
+              type="button"
+              onClick={clearPreviewDraft}
+              className="rounded-full border border-white/20 px-2.5 py-1 text-[10px] text-[#97AED6] hover:text-white"
+            >
+              Discard
+            </button>
+          </div>
+        )}
 
         {/* Alexandra-inspired Side A / Side B Header */}
         <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#060E20]/70 backdrop-blur-xl">
@@ -208,7 +292,7 @@ export function App() {
               }}
               className="font-serif text-2xl italic tracking-tight text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
             >
-              Kerls
+              {profile.name}
             </a>
 
             <nav aria-label="Primary sections" className="hidden items-center gap-7 md:flex">
@@ -222,7 +306,7 @@ export function App() {
                 }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
-                About
+                {site.nav.aboutLabel}
               </a>
               <a
                 href={currentPage === 'journey' ? '/#discography' : '#discography'}
@@ -239,7 +323,7 @@ export function App() {
                     : 'text-[#97AED6] hover:text-white'
                 }`}
               >
-                Singles
+                {site.nav.singlesLabel}
               </a>
               <a
                 href={currentPage === 'journey' ? '/#discography' : '#discography'}
@@ -256,7 +340,7 @@ export function App() {
                     : 'text-[#97AED6] hover:text-white'
                 }`}
               >
-                Album
+                {site.nav.albumLabel}
               </a>
               <a
                 href={currentPage === 'journey' ? '/#platforms' : '#platforms'}
@@ -268,7 +352,7 @@ export function App() {
                 }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
-                Listen
+                {site.nav.listenLabel}
               </a>
               <a
                 href={currentPage === 'journey' ? '/#lookbook' : '#lookbook'}
@@ -280,7 +364,7 @@ export function App() {
                 }}
                 className="font-mono text-[11px] tracking-[0.18em] text-[#97AED6] uppercase transition-colors hover:text-white"
               >
-                Gallery
+                {site.nav.galleryLabel}
               </a>
             </nav>
 
@@ -292,7 +376,9 @@ export function App() {
                 className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.16em] text-[#F3F5F7] uppercase transition-colors hover:border-[#3D7EFF]/60"
               >
                 <Radio className={`h-3 w-3 ${isPlaying ? 'text-[#C83E4D]' : 'text-[#97AED6]'}`} />
-                <span className="hidden sm:inline">{isPlaying ? 'Spinning' : 'Spin'}</span>
+                <span className="hidden sm:inline">
+                  {isPlaying ? site.nav.spinningLabel : site.nav.spinLabel}
+                </span>
               </button>
 
               <button
@@ -301,7 +387,7 @@ export function App() {
                 className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-4 py-1.5 font-mono text-[10px] font-medium tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
               >
                 <Mail className="h-3 w-3" />
-                Booking &amp; Inquiries
+                {site.nav.bookingCtaLabel}
               </button>
             </div>
           </div>
@@ -342,7 +428,7 @@ export function App() {
                   <div className="flex items-center gap-2.5">
                     <Disc3 className="h-3.5 w-3.5 text-[#97AED6]/80" />
                     <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/85 uppercase">
-                      Listening Room View
+                      {site.musicStage.viewBarLabel}
                     </span>
                   </div>
 
@@ -362,7 +448,7 @@ export function App() {
                           : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
                       }`}
                     >
-                      Record Wall
+                      {site.musicStage.recordWallLabel}
                     </button>
                     <button
                       type="button"
@@ -381,7 +467,7 @@ export function App() {
                           : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
                       }`}
                     >
-                      Studio Lounge
+                      {site.musicStage.studioLoungeLabel}
                     </button>
                   </div>
                 </div>
@@ -465,14 +551,14 @@ export function App() {
                   <KerlsSignatureSvg mode="inView" />
                 </a>
                 <p className="mt-5 max-w-xs text-sm leading-relaxed text-[#97AED6]">
-                  {ARTIST_PROFILE.genre} from {ARTIST_PROFILE.origin}. {ARTIST_PROFILE.collective}.
+                  {profile.genre} from {profile.origin}. {profile.collective}.
                 </p>
               </div>
 
               {/* Navigation links */}
               <div className="lg:col-span-3">
                 <p className="font-mono text-[10px] tracking-[0.22em] text-[#97AED6]/70 uppercase">
-                  Explore
+                  {site.footer.exploreHeading}
                 </p>
                 <ul className="mt-4 space-y-2.5 text-sm text-[#97AED6]">
                   <li>
@@ -486,7 +572,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      About Kerls
+                      {site.footer.aboutLinkLabel}
                     </a>
                   </li>
                   <li>
@@ -500,7 +586,7 @@ export function App() {
                         currentPage === 'journey' ? 'text-[#F3F5F7]' : ''
                       }`}
                     >
-                      Artist Journey
+                      {site.footer.journeyLinkLabel}
                     </a>
                   </li>
                   <li>
@@ -515,7 +601,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      Singles
+                      {site.footer.singlesLinkLabel}
                     </a>
                   </li>
                   <li>
@@ -530,7 +616,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      Album
+                      {site.footer.albumLinkLabel}
                     </a>
                   </li>
                   <li>
@@ -544,7 +630,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      Where to Listen
+                      {site.footer.listenLinkLabel}
                     </a>
                   </li>
                   <li>
@@ -558,7 +644,7 @@ export function App() {
                       }}
                       className="transition-colors hover:text-[#F3F5F7]"
                     >
-                      Gallery
+                      {site.nav.galleryLabel}
                     </a>
                   </li>
                 </ul>
@@ -567,10 +653,10 @@ export function App() {
               {/* Streaming & Booking */}
               <div className="lg:col-span-4">
                 <p className="font-mono text-[10px] tracking-[0.22em] text-[#97AED6]/70 uppercase">
-                  Listen &amp; Booking
+                  {site.footer.listenHeading}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2.5">
-                  {ARTIST_PROFILE.platforms.map((platform) => (
+                  {profile.platforms.map((platform) => (
                     <a
                       key={platform.id}
                       href={platform.url}
@@ -591,16 +677,19 @@ export function App() {
                     className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.14em] text-white uppercase transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
                   >
                     <Mail className="h-3.5 w-3.5" />
-                    Booking &amp; Inquiries
+                    {site.footer.bookingCtaLabel}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => handleSelectTrack(UNREQUITED_LOVE_TRACKS[0])}
+                    onClick={() => {
+                      const fallbackTrack = albumTracks[0] ?? singlesTracks[0];
+                      if (fallbackTrack) handleSelectTrack(fallbackTrack);
+                    }}
                     className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-[11px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-white/35"
                   >
                     <Disc3 className="h-3.5 w-3.5 text-[#E86D7A]" />
-                    Spin Record
+                    {site.footer.spinRecordLabel}
                   </button>
                 </div>
               </div>
@@ -608,19 +697,19 @@ export function App() {
 
             <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 font-mono text-[11px] tracking-[0.16em] text-[#97AED6]/70 uppercase">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>© 2026 Kerls</span>
+                <span>{site.footer.copyrightText}</span>
                 <span aria-hidden="true" className="text-white/20">
                   ·
                 </span>
                 <span>
-                  Developed by:{' '}
+                  {site.footer.developedByLabel}{' '}
                   <a
-                    href="https://wendellapura.vercel.app/"
+                    href={site.footer.developerUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1 text-[#97AED6] underline decoration-white/15 underline-offset-4 transition-colors hover:text-[#F3F5F7] hover:decoration-[#E86D7A]/60"
                   >
-                    Wendel Lapura
+                    {site.footer.developerName}
                     <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                   </a>
                 </span>
@@ -629,7 +718,7 @@ export function App() {
                 href="#top"
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F3F5F7]"
               >
-                Back to Top
+                {site.footer.backToTopLabel}
                 <ArrowUp className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -676,6 +765,14 @@ export function App() {
         </AnimatePresence>
       </div>
     </MotionConfig>
+  );
+}
+
+export function App() {
+  return (
+    <PortfolioProvider>
+      <AppShell />
+    </PortfolioProvider>
   );
 }
 

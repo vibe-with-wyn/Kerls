@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { MotionValue, useReducedMotion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
-import { ARTIST_PROFILE } from '../data/catalog';
+import { PlatformItem } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
-function PlatformMark({ id }: { id: (typeof ARTIST_PROFILE.platforms)[number]['id'] }) {
+function PlatformMark({ id }: { id: PlatformItem['id'] }) {
   if (id === 'spotify') {
     return (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
@@ -66,7 +67,7 @@ function GhostLogo({ id }: { id: Platform['id'] }) {
   );
 }
 
-type Platform = (typeof ARTIST_PROFILE.platforms)[number];
+type Platform = PlatformItem;
 
 interface PlatformCardProps {
   platform: Platform;
@@ -195,12 +196,14 @@ function PlatformCard({
 }
 
 export function PlatformsSection() {
+  const { data } = usePortfolio();
+  const profile = data.profile;
   const sectionRef = useRef<HTMLElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
   const [activeId, setActiveId] = useState<string | null>(null);
   const cardPresets: MorphPreset[] = ['card-left', 'card-center', 'card-right'];
 
-  const platforms = ARTIST_PROFILE.platforms;
+  const platforms = profile.platforms;
   const activeIndex = platforms.findIndex((p) => p.id === activeId);
   const columns = platforms
     .map((_, i) => (activeIndex === -1 ? '1fr' : i === activeIndex ? '1.32fr' : '0.84fr'))
@@ -220,11 +223,12 @@ export function PlatformsSection() {
       >
         <div>
           <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
-            Stream <span className="italic text-[#E86D7A]">Everywhere</span>
+            {profile.platformsHeadingStart}{' '}
+            <span className="italic text-[#E86D7A]">{profile.platformsHeadingHighlight}</span>
           </h2>
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-[#97AED6]">
-          Every song, lyric film, and release — wherever you listen.
+          {profile.platformsSubtitle}
         </p>
       </MorphPiece>
 

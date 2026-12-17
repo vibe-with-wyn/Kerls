@@ -1,12 +1,14 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowDown, CalendarCheck, User } from 'lucide-react';
-import { ARTIST_PROFILE } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 
 interface EditorialHeroProps {
   onBookEvent: () => void;
 }
 
 export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
+  const { data } = usePortfolio();
+  const profile = data.profile;
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -17,8 +19,8 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
       {/* Full-bleed midnight coastal scene with Kerls shifted right + lyric-free Anino video blend */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#030814]">
         <img
-          src="/images/promo-05.webp"
-          alt="Kerls standing in dark reflective coastal water holding crimson roses"
+          src={profile.heroImage}
+          alt={`${profile.name} standing in dark reflective coastal water holding crimson roses`}
           fetchPriority="high"
           decoding="async"
           className="h-full w-full translate-x-[10%] scale-105 object-cover object-right opacity-80 lg:translate-x-[13%]"
@@ -30,8 +32,8 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
 
         {!prefersReducedMotion && (
           <video
-            src={ARTIST_PROFILE.ambientVideo}
-            poster={ARTIST_PROFILE.ambientPoster}
+            src={profile.ambientVideo}
+            poster={profile.ambientPoster}
             width={854}
             height={480}
             autoPlay
@@ -69,7 +71,7 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
             transition={{ duration: 0.78, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
             className="font-serif text-[clamp(4.4rem,11vw,8.8rem)] leading-[0.86] font-normal italic tracking-[-0.03em] text-[#F3F5F7]"
           >
-            Kerls
+            {profile.name}
           </motion.h1>
 
           <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-[#97AED6] sm:text-lg">
@@ -79,7 +81,7 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
               transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
               className="block"
             >
-              {ARTIST_PROFILE.tagline}
+              {profile.tagline}
             </motion.span>
             <motion.span
               initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 12 }}
@@ -87,7 +89,7 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
               transition={{ duration: 0.78, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="mt-1.5 block text-[#F3F5F7]/90"
             >
-              {ARTIST_PROFILE.taglineSecondary}
+              {profile.taglineSecondary}
             </motion.span>
           </p>
 
@@ -117,7 +119,7 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
                 }}
               />
               <CalendarCheck className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-110" />
-              <span className="relative z-10">Book for Events</span>
+              <span className="relative z-10">{profile.heroBookCta}</span>
             </button>
 
             <a
@@ -125,14 +127,14 @@ export function EditorialHero({ onBookEvent }: EditorialHeroProps) {
               className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-[#0A1838]/65 px-5 py-3.5 text-xs font-medium tracking-[0.14em] text-[#F3F5F7] uppercase backdrop-blur-md transition-colors hover:border-[#C83E4D]/70 hover:bg-[#10244E]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
             >
               <User className="h-3.5 w-3.5 text-[#E86D7A]" />
-              Meet Kerls
+              {profile.heroMeetCta}
             </a>
 
             <a
               href="#discography"
               className="inline-flex items-center gap-2 px-2 py-2 font-mono text-xs tracking-[0.16em] text-[#97AED6] uppercase transition-colors hover:text-[#F3F5F7]"
             >
-              Spin Turntable
+              {profile.heroSpinCta}
               <ArrowDown className="h-3.5 w-3.5" />
             </a>
           </motion.div>

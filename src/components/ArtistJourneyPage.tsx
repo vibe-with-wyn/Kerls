@@ -1,13 +1,8 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { ArrowLeft, Disc3, Pause, Play } from 'lucide-react';
-import {
-  ALL_TRACKS,
-  ARTIST_JOURNEY_CHAPTERS,
-  ARTIST_PROFILE,
-  JourneyChapter,
-  Track,
-} from '../data/catalog';
+import { JourneyChapter, Track } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 interface ArtistJourneyPageProps {
@@ -21,6 +16,7 @@ interface ArtistJourneyPageProps {
 
 interface JourneyChapterBlockProps {
   chapter: JourneyChapter;
+  allTracks: Track[];
   reversed: boolean;
   currentTrack: Track;
   isPlaying: boolean;
@@ -29,6 +25,7 @@ interface JourneyChapterBlockProps {
 
 const JourneyChapterBlock: React.FC<JourneyChapterBlockProps> = ({
   chapter,
+  allTracks,
   reversed,
   currentTrack,
   isPlaying,
@@ -38,7 +35,7 @@ const JourneyChapterBlock: React.FC<JourneyChapterBlockProps> = ({
   const morphProgress = useSectionMorph(blockRef);
 
   const chapterTracks = chapter.featuredTrackIds
-    .map((id) => ALL_TRACKS.find((t) => t.id === id))
+    .map((id) => allTracks.find((t) => t.id === id))
     .filter((t): t is Track => Boolean(t));
 
   return (
@@ -146,6 +143,10 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
   onBackToPortfolio,
   onBookEvent,
 }) => {
+  const { data } = usePortfolio();
+  const profile = data.profile;
+  const journey = data.journey;
+  const allTracks = [...data.tracks.singles, ...data.tracks.album];
   const prefersReducedMotion = useReducedMotion();
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const closingRef = useRef<HTMLElement | null>(null);
@@ -183,7 +184,7 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
           className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-white/[0.04] px-4 py-2 text-xs text-[#D7E0F0] transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-[#97AED6]" />
-          Back to Kerls
+          {journey.backLabel}
         </a>
       </div>
 
@@ -197,10 +198,10 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
             className="lg:col-span-8"
           >
             <p className="text-sm text-[#97AED6]">
-              {ARTIST_PROFILE.name} — {ARTIST_PROFILE.origin}
+              {profile.name} — {profile.origin}
             </p>
             <h1 className="mt-3 font-serif text-5xl leading-[1.02] font-normal tracking-tight text-[#F3F5F7] sm:text-6xl lg:text-7xl">
-              From quiet coastal nights to songs that linger.
+              {journey.headline}
             </h1>
           </motion.div>
 
@@ -211,8 +212,7 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
             className="lg:col-span-4"
           >
             <p className="text-base leading-relaxed text-[#97AED6]">
-              How honest songwriting, a hometown community in Northern Mindanao, and the{' '}
-              {ARTIST_PROFILE.collective} shaped {ARTIST_PROFILE.name}&rsquo;s Alternative R&amp;B sound.
+              {journey.intro}
             </p>
           </motion.div>
         </div>
@@ -235,10 +235,11 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
         </div>
 
         <div className="divide-y divide-white/8 lg:divide-y-0">
-          {ARTIST_JOURNEY_CHAPTERS.map((chapter, idx) => (
+          {journey.chapters.map((chapter, idx) => (
             <JourneyChapterBlock
               key={chapter.id}
               chapter={chapter}
+              allTracks={allTracks}
               reversed={idx % 2 === 1}
               currentTrack={currentTrack}
               isPlaying={isPlaying}
@@ -262,10 +263,10 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <h2 className="font-serif text-3xl leading-tight font-normal text-[#F3F5F7] sm:text-5xl">
-                Still writing from the same honest place.
+                {journey.closingHeadline}
               </h2>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[#97AED6]">
-                {ARTIST_PROFILE.albumCredits}. Explore the complete vinyl catalog or connect for live performances and creative collaborations.
+                {profile.albumCredits}. {journey.closingExtra}
               </p>
             </div>
 
@@ -279,7 +280,7 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
                 className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-5 py-2.5 text-xs font-medium text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
               >
                 <Disc3 className="h-4 w-4 text-[#97AED6]" />
-                Explore Vinyl Catalog
+                {journey.catalogCtaLabel}
               </a>
 
               <button
@@ -287,7 +288,7 @@ export const ArtistJourneyPage: React.FC<ArtistJourneyPageProps> = ({
                 onClick={onBookEvent}
                 className="inline-flex items-center gap-2 rounded-full bg-[#C83E4D] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d84c5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
               >
-                Book for Events
+                {journey.bookCtaLabel}
               </button>
             </div>
           </div>

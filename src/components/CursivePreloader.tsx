@@ -4,12 +4,15 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { KerlsSignatureSvg } from './KerlsSignatureSvg';
 import { TwilightOceanCanvas } from './TwilightOceanCanvas';
 import { preloadEssentialAssets } from '../utils/assetPreloader';
+import { usePortfolio } from '../context/PortfolioContext';
 
 interface CursivePreloaderProps {
   onComplete: (withSound: boolean) => void;
 }
 
 export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
+  const { data } = usePortfolio();
+  const preloaderCopy = data.site.preloader;
   const prefersReducedMotion = useReducedMotion();
   const [exiting, setExiting] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -123,7 +126,9 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
                     className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] text-[#97AED6]/85 uppercase"
                   >
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E86D7A]" />
-                    <span>Preparing Stage · {Math.round(progress * 100)}%</span>
+                    <span>
+                      {preloaderCopy.preparingLabel} · {Math.round(progress * 100)}%
+                    </span>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -139,7 +144,7 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
                       className="group inline-flex items-center gap-2.5 rounded-full border border-[#C83E4D]/70 bg-[#C83E4D]/20 px-6 py-3 text-xs font-semibold tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D] hover:bg-[#C83E4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
                     >
                       <Volume2 className="h-3.5 w-3.5 text-[#E86D7A] transition-colors group-hover:text-white" />
-                      Enter with Sound
+                      {preloaderCopy.enterWithSoundLabel}
                     </button>
 
                     <button
@@ -148,7 +153,7 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
                       className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-medium tracking-[0.14em] text-[#97AED6] uppercase transition-colors hover:border-white/35 hover:text-[#F3F5F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D7EFF]"
                     >
                       <VolumeX className="h-3.5 w-3.5" />
-                      Enter Without Sound
+                      {preloaderCopy.enterWithoutSoundLabel}
                     </button>
                   </motion.div>
                 )}

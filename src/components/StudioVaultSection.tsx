@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, Fingerprint } from 'lucide-react';
-import { ARTIST_PROFILE } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 const CIRCUMFERENCE = 2 * Math.PI * 44;
@@ -15,6 +15,8 @@ export function StudioVaultSection({
   onOpenJourney,
   onPrefetchJourney,
 }: StudioVaultSectionProps) {
+  const { data } = usePortfolio();
+  const profile = data.profile;
   const prefersReducedMotion = useReducedMotion();
   const [unlocked, setUnlocked] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -78,28 +80,30 @@ export function StudioVaultSection({
         {/* Left: Kerls Artist Story & Collective */}
         <MorphPiece progress={morphProgress} preset="left" range={[0, 0.9]} className="lg:col-span-5">
           <h2 className="font-serif text-4xl leading-[1.04] font-normal tracking-tight text-[#F3F5F7] sm:text-5xl">
-            Honest words held between <span className="italic text-[#97AED6]">smooth melodies</span> and tide.
+            {profile.aboutHeadingStart}{' '}
+            <span className="italic text-[#97AED6]">{profile.aboutHeadingHighlight}</span>{' '}
+            {profile.aboutHeadingEnd}
           </h2>
 
           <p className="mt-6 max-w-[58ch] text-base leading-relaxed text-[#97AED6]">
-            {ARTIST_PROFILE.bio}
+            {profile.bio}
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-8 border-t border-white/12 pt-7">
             <div>
               <p className="font-mono text-[10px] tracking-[0.2em] text-[#97AED6]/70 uppercase">
-                Origin
+                {profile.originLabel}
               </p>
               <p className="mt-1 font-serif text-xl italic text-[#F3F5F7]">
-                {ARTIST_PROFILE.origin}
+                {profile.origin}
               </p>
             </div>
             <div>
               <p className="font-mono text-[10px] tracking-[0.2em] text-[#97AED6]/70 uppercase">
-                Collective
+                {profile.collectiveLabel}
               </p>
               <p className="mt-1 font-serif text-xl italic text-[#F3F5F7]">
-                {ARTIST_PROFILE.collective}
+                {profile.collective}
               </p>
             </div>
           </div>
@@ -115,7 +119,7 @@ export function StudioVaultSection({
               }}
               className="group inline-flex items-center gap-2.5 rounded-full border border-white/18 bg-white/[0.05] px-5 py-2.5 text-xs font-medium tracking-wide text-[#F3F5F7] transition-colors hover:border-[#E86D7A]/65 hover:bg-[#C83E4D]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
             >
-              <span>Explore Artist Journey</span>
+              <span>{profile.journeyCtaLabel}</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-[#E86D7A] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
@@ -185,14 +189,14 @@ export function StudioVaultSection({
                   </button>
 
                   <p className="mt-5 font-serif text-2xl italic text-[#F3F5F7]">
-                    Hold to Read Liner Note
+                    {profile.linerNotePrompt}
                   </p>
                   <button
                     type="button"
                     onClick={() => setUnlocked(true)}
                     className="mt-3 font-mono text-[11px] tracking-[0.16em] text-[#97AED6]/80 underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F3F5F7]"
                   >
-                    or tap to open
+                    {profile.linerNoteTapPrompt}
                   </button>
                 </motion.div>
               ) : (
@@ -203,7 +207,7 @@ export function StudioVaultSection({
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <blockquote className="font-serif text-lg leading-relaxed italic text-[#F3F5F7]/95 sm:text-[1.22rem]">
-                    &ldquo;{ARTIST_PROFILE.albumStory}&rdquo;
+                    &ldquo;{profile.albumStory}&rdquo;
                   </blockquote>
                 </motion.div>
               )}

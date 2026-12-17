@@ -1,12 +1,8 @@
-import { MutableRefObject, useEffect, useRef, useState } from 'react';
+import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { RefreshCw, RotateCcw } from 'lucide-react';
-import {
-  ARTIST_PROFILE,
-  SINGLES_TRACKS,
-  Track,
-  UNREQUITED_LOVE_TRACKS,
-} from '../data/catalog';
+import { ChevronLeft, ChevronRight, RefreshCw, RotateCcw } from 'lucide-react';
+import { Track } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 interface VinylTurntableStageProps {
@@ -44,10 +40,17 @@ export function VinylTurntableStage({
   onSelectTrack,
   onTogglePlay,
 }: VinylTurntableStageProps) {
+  const { data } = usePortfolio();
+  const profile = data.profile;
+  const stageCopy = data.site.musicStage;
+  const singlesTracks = data.tracks.singles;
+  const albumTracks = data.tracks.album;
+
   const prefersReducedMotion = useReducedMotion();
 
   const discRef = useRef<HTMLDivElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
+  const shelfScrollRef = useRef<HTMLDivElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
   const angleRef = useRef(0);
   const isDraggingRef = useRef(false);
@@ -56,6 +59,7 @@ export function VinylTurntableStage({
 
   const [isScratching, setIsScratching] = useState(false);
   const [scrubReadout, setScrubReadout] = useState<string | null>(null);
+  const [shelfOverflow, setShelfOverflow] = useState({ left: false, right: false, any: false });
 
   // Smooth 60fps compositor spin driven by rAF (paused seamlessly while dragging/scratching)
   useEffect(() => {
@@ -141,21 +145,56 @@ export function VinylTurntableStage({
   const handleSwitchMode = () => {
     const nextMode = activeSide === 'A' ? 'B' : 'A';
     onFlipSide(nextMode);
-    const targetTrack = nextMode === 'A' ? SINGLES_TRACKS[0] : UNREQUITED_LOVE_TRACKS[0];
-    onSelectTrack(targetTrack);
+    const targetTrack = nextMode === 'A' ? singlesTracks[0] : albumTracks[0];
+    if (targetTrack) onSelectTrack(targetTrack);
   };
 
   const coverArt =
     currentTrack.previewImageSrc ??
-    (currentTrack.project === 'Singles' ? ARTIST_PROFILE.portraitImage : ARTIST_PROFILE.albumArt);
+    (currentTrack.project === 'Singles' ? profile.portraitImage : profile.albumArt);
 
-  const visibleShelfTracks = activeSide === 'A' ? SINGLES_TRACKS : UNREQUITED_LOVE_TRACKS;
+  const visibleShelfTracks = activeSide === 'A' ? singlesTracks : albumTracks;
+
+  const syncShelfScrollState = useCallback(() => {
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    const any = el.scrollWidth > el.clientWidth + 4;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setShelfOverflow((prev) =>
+      prev.any === any && prev.left === left && prev.right === right
+        ? prev
+        : { any, left, right }
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    syncShelfScrollState();
+    const ro = new ResizeObserver(syncShelfScrollState);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [visibleShelfTracks.length, activeSide, syncShelfScrollState]);
+
+  useEffect(() => {
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector<HTMLElement>('[aria-current="true"]');
+    activeBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  }, [currentTrack.id, activeSide]);
+
+  const scrollShelfBy = (dir: -1 | 1) => {
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.55), behavior: 'smooth' });
+  };
 
   const renderVinylContainer = (track: Track) => {
     const isActive = currentTrack.id === track.id;
     const thumbArt =
       track.previewImageSrc ??
-      (track.project === 'Singles' ? ARTIST_PROFILE.portraitImage : ARTIST_PROFILE.albumArt);
+      (track.project === 'Singles' ? profile.portraitImage : profile.albumArt);
     const isSinglesView = activeSide === 'A';
 
     return (
@@ -233,12 +272,10 @@ export function VinylTurntableStage({
       >
         <h2 className="font-serif text-4xl leading-none font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
           {activeSide === 'A' ? (
-            <>
-              Singles
-            </>
+            <>{stageCopy.singlesHeading}</>
           ) : (
             <>
-              Album — <span className="italic">Unrequited Love</span>
+              {stageCopy.albumPrefix} <span className="italic">{stageCopy.albumHighlight}</span>
             </>
           )}
         </h2>
@@ -260,7 +297,7 @@ export function VinylTurntableStage({
                   : 'text-[#97AED6] hover:text-[#F3F5F7]'
               }`}
             >
-              Singles
+              {stageCopy.singlesTabLabel}
             </button>
             <button
               type="button"
@@ -273,7 +310,7 @@ export function VinylTurntableStage({
                   : 'text-[#97AED6] hover:text-[#F3F5F7]'
               }`}
             >
-              Album
+              {stageCopy.albumTabLabel}
             </button>
           </div>
 
@@ -283,7 +320,7 @@ export function VinylTurntableStage({
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D]/70 hover:bg-[#C83E4D]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#E86D7A]" />
-            {activeSide === 'A' ? 'Play Album' : 'Play Singles'}
+            {activeSide === 'A' ? stageCopy.playAlbumButton : stageCopy.playSinglesButton}
           </button>
         </div>
       </MorphPiece>
@@ -329,7 +366,9 @@ export function VinylTurntableStage({
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <p className="font-mono text-[11px] tracking-[0.2em] text-[#97AED6] uppercase">
-                      {currentTrack.project === 'Singles' ? 'Single' : 'Album · Unrequited Love'}
+                      {currentTrack.project === 'Singles'
+                        ? stageCopy.singlesTabLabel
+                        : `${stageCopy.albumTabLabel} · ${profile.releaseTitle}`}
                     </p>
 
                     <h3 className="mt-2 font-serif text-4xl leading-[0.98] italic tracking-tight text-[#F3F5F7] sm:text-5xl">
@@ -350,7 +389,7 @@ export function VinylTurntableStage({
 
                 <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-3.5 font-mono text-[10px] tracking-[0.14em] text-[#97AED6]/80 uppercase">
                   <RotateCcw className="h-3 w-3 text-[#E86D7A]" />
-                  <span>Grab &amp; drag vinyl to rewind or scratch</span>
+                  <span>{stageCopy.vinylHint}</span>
                 </div>
               </div>
             </div>
@@ -485,15 +524,42 @@ export function VinylTurntableStage({
             </div>
           </div>
 
-          {/* Clean Spaced Vinyl Record Container Shelf */}
+          {/* Dynamic Spaced Vinyl Record Container Shelf (supports unlimited songs cleanly) */}
           <div className="relative z-10 mt-10">
-            <div className="mx-auto max-w-6xl rounded-t-2xl border-x border-t border-white/12 bg-gradient-to-b from-[#0A142B]/70 to-[#040916]/90 px-4 pt-4 pb-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] sm:px-6">
-              <div className="overflow-x-auto pb-1 lg:overflow-visible" style={{ scrollbarWidth: 'none' }}>
+            <div className="relative mx-auto max-w-6xl rounded-t-2xl border-x border-t border-white/12 bg-gradient-to-b from-[#0A142B]/70 to-[#040916]/90 px-4 pt-4 pb-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] sm:px-6">
+              {shelfOverflow.any && shelfOverflow.left && (
+                <button
+                  type="button"
+                  onClick={() => scrollShelfBy(-1)}
+                  aria-label="Scroll shelf left"
+                  className="absolute top-1/2 left-2 z-30 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#060E20]/90 text-[#F3F5F7] shadow-lg transition-colors hover:border-white/45 hover:bg-[#10244E]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              )}
+
+              {shelfOverflow.any && shelfOverflow.right && (
+                <button
+                  type="button"
+                  onClick={() => scrollShelfBy(1)}
+                  aria-label="Scroll shelf right"
+                  className="absolute top-1/2 right-2 z-30 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#060E20]/90 text-[#F3F5F7] shadow-lg transition-colors hover:border-white/45 hover:bg-[#10244E]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+
+              <div
+                ref={shelfScrollRef}
+                onScroll={syncShelfScrollState}
+                className={`overflow-x-auto pb-1 ${shelfOverflow.any ? '' : 'lg:overflow-visible'}`}
+                style={{ scrollbarWidth: 'none' }}
+              >
                 <ul
                   aria-label="Vinyl record containers"
-                  className={`mx-auto flex w-max min-w-full items-end justify-center px-2 ${
-                    activeSide === 'A' ? 'gap-6 sm:gap-8' : 'gap-3.5 sm:gap-4'
-                  }`}
+                  className={`mx-auto flex w-max min-w-full items-end px-2 ${
+                    shelfOverflow.any ? 'justify-start' : 'justify-center'
+                  } ${activeSide === 'A' ? 'gap-6 sm:gap-8' : 'gap-3.5 sm:gap-4'}`}
                 >
                   {visibleShelfTracks.map((track) => renderVinylContainer(track))}
                 </ul>

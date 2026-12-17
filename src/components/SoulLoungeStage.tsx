@@ -1,10 +1,7 @@
 import React, { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import {
-  SINGLES_TRACKS,
-  Track,
-  UNREQUITED_LOVE_TRACKS,
-} from '../data/catalog';
+import { Track } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 interface SoulLoungeStageProps {
@@ -33,6 +30,27 @@ const SPINE_COLORS: Record<string, string> = {
   'di-makausad': '#7C93BC',
   selfish: '#C83E4D',
 };
+
+const PALETTE_SPINE_COLORS = [
+  '#3D7EFF',
+  '#C83E4D',
+  '#97AED6',
+  '#D98A4E',
+  '#5B8CFF',
+  '#E05263',
+  '#7C93BC',
+  '#E86D7A',
+];
+
+const SLOTS_PER_ROW = 8;
+
+function getTrackSpineColor(track: Track, index = 0): string {
+  return (
+    track.spineColor ||
+    SPINE_COLORS[track.id] ||
+    PALETTE_SPINE_COLORS[index % PALETTE_SPINE_COLORS.length]
+  );
+}
 
 const WINDOW_STARS = [
   { cx: 196, cy: 125, span: 4.5, tilt: 8, dur: '2.6s', delay: '-0.4s', color: '#FFFFFF' },
@@ -290,8 +308,17 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   onSelectTrack,
   onTogglePlay,
 }) => {
+  const { data } = usePortfolio();
+  const profile = data.profile;
+  const stageCopy = data.site.musicStage;
+  const singlesTracks = data.tracks.singles;
+  const albumTracks = data.tracks.album;
+  const wallPosterThree = data.lookbook.frames[1]?.src ?? '/images/promo-03.webp';
+
   const [hoveredTrack, setHoveredTrack] = useState<Track | null>(null);
   const [draggingTurntable, setDraggingTurntable] = useState(false);
+  const [singlesPage, setSinglesPage] = useState(0);
+  const [albumPage, setAlbumPage] = useState(0);
   const sectionRef = useRef<HTMLElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
 
@@ -337,7 +364,32 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   });
 
   const inspectedTrack = hoveredTrack ?? currentTrack;
-  const activeAccent = SPINE_COLORS[currentTrack.id] ?? '#3D7EFF';
+  const activeAccent = getTrackSpineColor(currentTrack);
+
+  const singlesTotalPages = Math.max(1, Math.ceil(singlesTracks.length / SLOTS_PER_ROW));
+  const albumTotalPages = Math.max(1, Math.ceil(albumTracks.length / SLOTS_PER_ROW));
+
+  useEffect(() => {
+    const sIdx = singlesTracks.findIndex((t) => t.id === currentTrack.id);
+    if (sIdx >= 0) {
+      setSinglesPage(Math.floor(sIdx / SLOTS_PER_ROW));
+    }
+    const aIdx = albumTracks.findIndex((t) => t.id === currentTrack.id);
+    if (aIdx >= 0) {
+      setAlbumPage(Math.floor(aIdx / SLOTS_PER_ROW));
+    }
+  }, [currentTrack.id, singlesTracks, albumTracks]);
+
+  const safeSinglesPage = Math.min(singlesPage, singlesTotalPages - 1);
+  const safeAlbumPage = Math.min(albumPage, albumTotalPages - 1);
+  const visibleSingles = singlesTracks.slice(
+    safeSinglesPage * SLOTS_PER_ROW,
+    (safeSinglesPage + 1) * SLOTS_PER_ROW
+  );
+  const visibleAlbum = albumTracks.slice(
+    safeAlbumPage * SLOTS_PER_ROW,
+    (safeAlbumPage + 1) * SLOTS_PER_ROW
+  );
 
   const FLOOR_Y = 350;
 
@@ -990,7 +1042,8 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
   const handleSwitchMode = () => {
     const nextMode: 'A' | 'B' = activeSide === 'A' ? 'B' : 'A';
     onFlipSide(nextMode);
-    const targetTrack = nextMode === 'A' ? SINGLES_TRACKS[0] : UNREQUITED_LOVE_TRACKS[0];
+    const targetTrack = nextMode === 'A' ? singlesTracks[0] : albumTracks[0];
+    if (!targetTrack) return;
     if (currentTrack.id === targetTrack.id) {
       if (!isPlaying) {
         onTogglePlay();
@@ -1052,7 +1105,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       const topY = rowBottomY - spineH;
       const isActive = track.id === currentTrack.id;
       const isHovered = hoveredTrack?.id === track.id;
-      const col = SPINE_COLORS[track.id] ?? '#3D7EFF';
+      const col = getTrackSpineColor(track, index);
       // Lift stays strictly inside the 9px compartment headroom so spines never cross shelf dividers
       const liftY = isHovered ? -5.5 : isActive ? -3.5 : 0;
       const centerX = x + spineW / 2;
@@ -1179,10 +1232,10 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
       >
         <h2 className="font-serif text-4xl leading-none font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
           {activeSide === 'A' ? (
-            <>Singles</>
+            <>{stageCopy.singlesHeading}</>
           ) : (
             <>
-              Album — <span className="italic">Unrequited Love</span>
+              {stageCopy.albumPrefix} <span className="italic">{stageCopy.albumHighlight}</span>
             </>
           )}
         </h2>
@@ -1204,7 +1257,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                   : 'text-[#97AED6] hover:text-[#F3F5F7]'
               }`}
             >
-              Singles
+              {stageCopy.singlesTabLabel}
             </button>
             <button
               type="button"
@@ -1217,7 +1270,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                   : 'text-[#97AED6] hover:text-[#F3F5F7]'
               }`}
             >
-              Album
+              {stageCopy.albumTabLabel}
             </button>
           </div>
 
@@ -1227,7 +1280,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D]/70 hover:bg-[#C83E4D]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E4D]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#E86D7A]" />
-            {activeSide === 'A' ? 'Play Album' : 'Play Singles'}
+            {activeSide === 'A' ? stageCopy.playAlbumButton : stageCopy.playSinglesButton}
           </button>
         </div>
       </MorphPiece>
@@ -1243,7 +1296,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
         <div className="pointer-events-none relative z-20 px-5 pt-5 sm:absolute sm:top-6 sm:left-7 sm:px-0 sm:pt-0">
           <div className="pointer-events-auto max-w-sm rounded-2xl border border-white/12 bg-[#060E20]/85 px-5 py-3.5 backdrop-blur-md shadow-xl">
             <p className="font-mono text-[10px] tracking-[0.2em] text-[#97AED6] uppercase">
-              {currentTrack.project === 'Singles' ? 'Singles' : 'Unrequited Love'}
+              {currentTrack.project === 'Singles' ? stageCopy.singlesTabLabel : profile.releaseTitle}
             </p>
             <h3 className="mt-1 font-serif text-2xl sm:text-3xl leading-none font-normal text-[#F3F5F7]">
               {currentTrack.title}
@@ -1387,7 +1440,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 <rect x="644" y="70" width="80" height="96" rx="2" fill="#040813" opacity="0.65" transform="translate(2 5)" />
                 <rect x="644" y="70" width="80" height="96" rx="2" fill="#0A142B" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
                 <image
-                  href="/images/album-art.webp"
+                  href={profile.albumArt}
                   x="646"
                   y="72"
                   width="76"
@@ -1402,7 +1455,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 <rect x="746" y="82" width="80" height="96" rx="2" fill="#040813" opacity="0.65" transform="translate(2 5)" />
                 <rect x="746" y="82" width="80" height="96" rx="2" fill="#0A142B" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
                 <image
-                  href="/images/promo-01.webp"
+                  href={profile.portraitImage}
                   x="748"
                   y="84"
                   width="76"
@@ -1417,7 +1470,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 <rect x="848" y="68" width="80" height="96" rx="2" fill="#040813" opacity="0.65" transform="translate(2 5)" />
                 <rect x="848" y="68" width="80" height="96" rx="2" fill="#0A142B" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
                 <image
-                  href="/images/promo-03.webp"
+                  href={wallPosterThree}
                   x="850"
                   y="70"
                   width="76"
@@ -1467,7 +1520,7 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                   fill={
                     inspectedTrack.id === currentTrack.id
                       ? '#E86D7A'
-                      : (SPINE_COLORS[inspectedTrack.id] ?? '#3D7EFF')
+                      : getTrackSpineColor(inspectedTrack)
                   }
                   fontSize="11.5"
                   fontWeight="700"
@@ -1511,79 +1564,87 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 strokeWidth="1"
               />
               <g clipPath="url(#shelf-top-clip)">
-                {/* Left Placeholder Vinyl Sleeves (Slots 0 & 1) */}
-                {[
-                  { slot: 0, cap: '#4C638A' },
-                  { slot: 1, cap: '#7C93BC' },
-                ].map(({ slot, cap }) => {
-                  const px = 293 + slot * 18.5;
-                  return (
-                    <g key={`ph-l-${slot}`} aria-hidden="true" opacity="0.34">
-                      <rect
-                        x={px}
-                        y={224}
-                        width={16.5}
-                        height={51}
-                        rx={1.8}
-                        fill="#091124"
-                        stroke="rgba(151,174,214,0.16)"
-                        strokeWidth={0.7}
-                      />
-                      <rect x={px + 1.2} y={225.2} width={14.1} height={2.6} rx={1} fill={cap} />
-                      <line
-                        x1={px + 8.25}
-                        y1={234}
-                        x2={px + 8.25}
-                        y2={267}
-                        stroke="rgba(151,174,214,0.18)"
-                        strokeWidth={1}
-                        strokeLinecap="round"
-                      />
-                    </g>
+                {(() => {
+                  const padLeft = Math.max(0, Math.floor((SLOTS_PER_ROW - visibleSingles.length) / 2));
+                  const startX = 293 + padLeft * 18.5;
+                  const placeholderCaps = ['#4C638A', '#7C93BC', '#C83E4D', '#D98A4E', '#5B8CFF'];
+                  const emptySlots = Array.from({ length: SLOTS_PER_ROW }, (_, slot) => slot).filter(
+                    (slot) => slot < padLeft || slot >= padLeft + visibleSingles.length
                   );
-                })}
-
-                {/* Official 3 Singles (Slots 2, 3, 4 — identical 16.5px width & typography as Album tier) */}
-                {renderSvgShelfRow(SINGLES_TRACKS, 330, 16.5, 2, 275, 52, 6.2)}
-
-                {/* Right Placeholder Vinyl Sleeves (Slots 5, 6 & 7) */}
-                {[
-                  { slot: 5, cap: '#C83E4D' },
-                  { slot: 6, cap: '#D98A4E' },
-                  { slot: 7, cap: '#5B8CFF' },
-                ].map(({ slot, cap }) => {
-                  const px = 293 + slot * 18.5;
                   return (
-                    <g key={`ph-r-${slot}`} aria-hidden="true" opacity="0.34">
-                      <rect
-                        x={px}
-                        y={224}
-                        width={16.5}
-                        height={51}
-                        rx={1.8}
-                        fill="#091124"
-                        stroke="rgba(151,174,214,0.16)"
-                        strokeWidth={0.7}
-                      />
-                      <rect x={px + 1.2} y={225.2} width={14.1} height={2.6} rx={1} fill={cap} />
-                      <line
-                        x1={px + 8.25}
-                        y1={234}
-                        x2={px + 8.25}
-                        y2={267}
-                        stroke="rgba(151,174,214,0.18)"
-                        strokeWidth={1}
-                        strokeLinecap="round"
-                      />
-                    </g>
+                    <>
+                      {emptySlots.map((slot) => {
+                        const px = 293 + slot * 18.5;
+                        const cap = placeholderCaps[slot % placeholderCaps.length];
+                        return (
+                          <g key={`ph-top-${slot}`} aria-hidden="true" opacity="0.34">
+                            <rect
+                              x={px}
+                              y={224}
+                              width={16.5}
+                              height={51}
+                              rx={1.8}
+                              fill="#091124"
+                              stroke="rgba(151,174,214,0.16)"
+                              strokeWidth={0.7}
+                            />
+                            <rect x={px + 1.2} y={225.2} width={14.1} height={2.6} rx={1} fill={cap} />
+                            <line
+                              x1={px + 8.25}
+                              y1={234}
+                              x2={px + 8.25}
+                              y2={267}
+                              stroke="rgba(151,174,214,0.18)"
+                              strokeWidth={1}
+                              strokeLinecap="round"
+                            />
+                          </g>
+                        );
+                      })}
+                      {renderSvgShelfRow(visibleSingles, startX, 16.5, 2, 275, 52, 6.2)}
+                    </>
                   );
-                })}
+                })()}
               </g>
+
+              {singlesTotalPages > 1 && (
+                <g transform="translate(366, 198)">
+                  <g
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Previous singles shelf page"
+                    onClick={() =>
+                      setSinglesPage((p) => (p - 1 + singlesTotalPages) % singlesTotalPages)
+                    }
+                    className="cursor-pointer"
+                  >
+                    <rect x="-46" y="-8" width="20" height="15" rx="7" fill="#0B1328" stroke="rgba(255,255,255,0.18)" strokeWidth="0.8" />
+                    <text x="-36" y="2.5" textAnchor="middle" fill="#F3F5F7" fontSize="9">
+                      ‹
+                    </text>
+                  </g>
+                  <text x="0" y="2" textAnchor="middle" fill="#97AED6" fontSize="7" fontFamily="'JetBrains Mono', monospace">
+                    {safeSinglesPage + 1}/{singlesTotalPages}
+                  </text>
+                  <g
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Next singles shelf page"
+                    onClick={() => setSinglesPage((p) => (p + 1) % singlesTotalPages)}
+                    className="cursor-pointer"
+                  >
+                    <rect x="26" y="-8" width="20" height="15" rx="7" fill="#0B1328" stroke="rgba(255,255,255,0.18)" strokeWidth="0.8" />
+                    <text x="36" y="2.5" textAnchor="middle" fill="#F3F5F7" fontSize="9">
+                      ›
+                    </text>
+                  </g>
+                </g>
+              )}
 
               {/* Middle Divider Shelf */}
               <rect x="287" y="276" width="158" height="6" fill="#0F1A34" />
 
-              {/* Bottom Tier Compartment (All 8 Unrequited Love Jackets, Cleanly Spaced & Clipped) */}
+              {/* Bottom Tier Compartment (Dynamic 8-slot Album shelf with pagination if > 8 tracks) */}
               <rect
                 x="291"
                 y="282"
@@ -1595,8 +1656,80 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                 strokeWidth="1"
               />
               <g clipPath="url(#shelf-bottom-clip)">
-                {renderSvgShelfRow(UNREQUITED_LOVE_TRACKS, 293, 16.5, 2, 344, 53, 6.2)}
+                {(() => {
+                  const padLeft = Math.max(0, Math.floor((SLOTS_PER_ROW - visibleAlbum.length) / 2));
+                  const startX = 293 + padLeft * 18.5;
+                  const placeholderCaps = ['#C83E4D', '#3D7EFF', '#97AED6', '#D98A4E'];
+                  const emptySlots = Array.from({ length: SLOTS_PER_ROW }, (_, slot) => slot).filter(
+                    (slot) => slot < padLeft || slot >= padLeft + visibleAlbum.length
+                  );
+                  return (
+                    <>
+                      {emptySlots.map((slot) => {
+                        const px = 293 + slot * 18.5;
+                        const cap = placeholderCaps[slot % placeholderCaps.length];
+                        return (
+                          <g key={`ph-btm-${slot}`} aria-hidden="true" opacity="0.34">
+                            <rect
+                              x={px}
+                              y={292}
+                              width={16.5}
+                              height={51}
+                              rx={1.8}
+                              fill="#091124"
+                              stroke="rgba(151,174,214,0.16)"
+                              strokeWidth={0.7}
+                            />
+                            <rect x={px + 1.2} y={293.2} width={14.1} height={2.6} rx={1} fill={cap} />
+                            <line
+                              x1={px + 8.25}
+                              y1={302}
+                              x2={px + 8.25}
+                              y2={335}
+                              stroke="rgba(151,174,214,0.18)"
+                              strokeWidth={1}
+                              strokeLinecap="round"
+                            />
+                          </g>
+                        );
+                      })}
+                      {renderSvgShelfRow(visibleAlbum, startX, 16.5, 2, 344, 53, 6.2)}
+                    </>
+                  );
+                })()}
               </g>
+
+              {albumTotalPages > 1 && (
+                <g transform="translate(366, 362)">
+                  <g
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Previous album shelf page"
+                    onClick={() => setAlbumPage((p) => (p - 1 + albumTotalPages) % albumTotalPages)}
+                    className="cursor-pointer"
+                  >
+                    <rect x="-46" y="-8" width="20" height="15" rx="7" fill="#0B1328" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" />
+                    <text x="-36" y="2.5" textAnchor="middle" fill="#F3F5F7" fontSize="9">
+                      ‹
+                    </text>
+                  </g>
+                  <text x="0" y="2" textAnchor="middle" fill="#D7E0F0" fontSize="7" fontFamily="'JetBrains Mono', monospace">
+                    {safeAlbumPage + 1}/{albumTotalPages}
+                  </text>
+                  <g
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Next album shelf page"
+                    onClick={() => setAlbumPage((p) => (p + 1) % albumTotalPages)}
+                    className="cursor-pointer"
+                  >
+                    <rect x="26" y="-8" width="20" height="15" rx="7" fill="#0B1328" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" />
+                    <text x="36" y="2.5" textAnchor="middle" fill="#F3F5F7" fontSize="9">
+                      ›
+                    </text>
+                  </g>
+                </g>
+              )}
 
               {/* Studio Headphones Resting on Top of Vinyl Shelf */}
               <g ref={headPhonesOnShelfRef} transform="translate(384, 190)" opacity="0">

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { LOOKBOOK_FRAMES, LookbookFrame } from '../data/catalog';
+import { LookbookFrame } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
 const INITIAL_VISIBLE_COUNT = 8;
 
 export function PromoLookbookRail() {
+  const { data } = usePortfolio();
+  const lookbook = data.lookbook;
+  const frames = lookbook.frames;
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
@@ -23,12 +27,12 @@ export function PromoLookbookRail() {
   const evenColumnY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [-14, 24]);
 
   const visibleFrames =
-    showAll || LOOKBOOK_FRAMES.length <= INITIAL_VISIBLE_COUNT
-      ? LOOKBOOK_FRAMES
-      : LOOKBOOK_FRAMES.slice(0, INITIAL_VISIBLE_COUNT);
+    showAll || frames.length <= INITIAL_VISIBLE_COUNT
+      ? frames
+      : frames.slice(0, INITIAL_VISIBLE_COUNT);
 
   const activeFrame: LookbookFrame | null =
-    activeIndex !== null ? LOOKBOOK_FRAMES[activeIndex] ?? null : null;
+    activeIndex !== null ? frames[activeIndex] ?? null : null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -48,18 +52,18 @@ export function PromoLookbookRail() {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         setActiveIndex((prev) =>
-          prev === null ? null : (prev - 1 + LOOKBOOK_FRAMES.length) % LOOKBOOK_FRAMES.length
+          prev === null ? null : (prev - 1 + frames.length) % frames.length
         );
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         setActiveIndex((prev) =>
-          prev === null ? null : (prev + 1) % LOOKBOOK_FRAMES.length
+          prev === null ? null : (prev + 1) % frames.length
         );
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex]);
+  }, [activeIndex, frames.length]);
 
   // Progressive fallback for browsers without native closedby="any"
   useEffect(() => {
@@ -94,7 +98,7 @@ export function PromoLookbookRail() {
 
   const stepFrame = (dir: -1 | 1) => {
     if (activeIndex === null) return;
-    setActiveIndex((activeIndex + dir + LOOKBOOK_FRAMES.length) % LOOKBOOK_FRAMES.length);
+    setActiveIndex((activeIndex + dir + frames.length) % frames.length);
   };
 
   return (
@@ -111,10 +115,11 @@ export function PromoLookbookRail() {
           className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end"
         >
           <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
-            Visuals &amp; <span className="italic text-[#E86D7A]">Stills</span>
+            {lookbook.headingStart}{' '}
+            <span className="italic text-[#E86D7A]">{lookbook.headingHighlight}</span>
           </h2>
           <p className="max-w-xs text-sm text-[#97AED6]">
-            Select any frame to inspect and browse the collection.
+            {lookbook.subtitle}
           </p>
         </MorphPiece>
 
@@ -165,14 +170,14 @@ export function PromoLookbookRail() {
           })}
         </ul>
 
-        {LOOKBOOK_FRAMES.length > INITIAL_VISIBLE_COUNT && (
+        {frames.length > INITIAL_VISIBLE_COUNT && (
           <div className="mt-12 flex justify-center">
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
               className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-[#F3F5F7] uppercase transition-colors hover:border-white/35 hover:bg-white/10"
             >
-              {showAll ? 'Show Fewer Stills' : `View All Stills (${LOOKBOOK_FRAMES.length})`}
+              {showAll ? lookbook.showLessLabel : `${lookbook.showMoreLabel} (${frames.length})`}
             </button>
           </div>
         )}
@@ -191,7 +196,7 @@ export function PromoLookbookRail() {
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-3.5">
               <span className="font-mono text-xs tracking-[0.16em] text-[#97AED6]">
                 {String(activeIndex + 1).padStart(2, '0')} /{' '}
-                {String(LOOKBOOK_FRAMES.length).padStart(2, '0')}
+                {String(frames.length).padStart(2, '0')}
               </span>
 
               <button
@@ -228,7 +233,7 @@ export function PromoLookbookRail() {
             {/* Thumbnail strip + Prev/Next */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 px-6 py-4">
               <div className="flex items-center gap-2 overflow-x-auto py-1">
-                {LOOKBOOK_FRAMES.map((thumb, i) => (
+                {frames.map((thumb, i) => (
                   <button
                     key={thumb.id}
                     type="button"

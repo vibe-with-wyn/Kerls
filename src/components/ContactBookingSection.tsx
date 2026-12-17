@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Send,
 } from 'lucide-react';
-import { ARTIST_PROFILE } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, useSectionMorph } from './ScrollMorphSection';
 
 export type InquiryKind = 'event' | 'collab' | 'sync' | 'press';
@@ -23,16 +23,7 @@ interface ContactBookingSectionProps {
   onChangeKind: (kind: InquiryKind) => void;
 }
 
-const INQUIRY_LABELS: Record<InquiryKind, string> = {
-  event: 'Live Show / Event',
-  collab: 'Feature / Studio Collab',
-  sync: 'Sync / Licensing',
-  press: 'Press / Interview',
-};
-
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const MANAGEMENT_EMAIL = 'kerlscgy@gmail.com';
-const MESSENGER_URL = 'https://www.facebook.com/messages/t/kerlsssss';
 const WEB3FORMS_ACCESS_KEY = '42a86fce-0b17-4651-ab2b-396567fad980';
 const LOCATION_CACHE = new Map<string, LocationSuggestion[]>();
 
@@ -243,6 +234,13 @@ export function ContactBookingSection({
   selectedKind,
   onChangeKind,
 }: ContactBookingSectionProps) {
+  const { data } = usePortfolio();
+  const profile = data.profile;
+  const booking = data.booking;
+  const managementEmail = booking.managementEmail;
+  const messengerUrl = booking.messengerUrl;
+  const inquiryLabels = booking.inquiryLabels;
+
   const sectionRef = useRef<HTMLElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
   const today = useMemo(() => {
@@ -261,10 +259,10 @@ export function ContactBookingSection({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [messengerHandle, setMessengerHandle] = useState('');
-  const [callWindow, setCallWindow] = useState('Afternoon (1 PM – 5 PM)');
+  const [callWindow, setCallWindow] = useState(booking.callWindows[1] ?? booking.callWindows[0] ?? 'Afternoon (1 PM – 5 PM)');
   const [contextField, setContextField] = useState('');
-  const [scopeOption, setScopeOption] = useState('Solo Set (30–45 min)');
-  const [budgetRange, setBudgetRange] = useState('To Be Discussed');
+  const [scopeOption, setScopeOption] = useState(booking.eventScopes[0] ?? 'Solo Set (30–45 min)');
+  const [budgetRange, setBudgetRange] = useState(booking.budgetRanges[0] ?? 'To Be Discussed');
   const [message, setMessage] = useState('');
 
   const [copied, setCopied] = useState(false);
@@ -351,15 +349,15 @@ export function ContactBookingSection({
   useEffect(() => {
     setSubmitted(false);
     if (selectedKind === 'event') {
-      setScopeOption('Solo Set (30–45 min)');
+      setScopeOption(booking.eventScopes[0] ?? 'Solo Set (30–45 min)');
     } else if (selectedKind === 'collab') {
-      setScopeOption('Guest Verse / Vocal Feature');
+      setScopeOption(booking.collabScopes[0] ?? 'Guest Verse / Vocal Feature');
     } else if (selectedKind === 'sync') {
-      setScopeOption('Brand / Commercial Campaign');
+      setScopeOption(booking.syncScopes[0] ?? 'Brand / Commercial Campaign');
     } else {
-      setScopeOption('Interview / Podcast');
+      setScopeOption(booking.pressScopes[0] ?? 'Interview / Podcast');
     }
-  }, [selectedKind]);
+  }, [selectedKind, booking]);
 
   const calendarDays = useMemo(() => {
     const firstOfMonth = new Date(viewYear, viewMonth, 1);
@@ -409,7 +407,7 @@ export function ContactBookingSection({
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(MANAGEMENT_EMAIL);
+      await navigator.clipboard.writeText(managementEmail);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -418,7 +416,7 @@ export function ContactBookingSection({
   };
 
   const buildBriefText = () => {
-    const label = INQUIRY_LABELS[selectedKind];
+    const label = inquiryLabels[selectedKind];
     const contactSummary =
       replyMethod === 'phone'
         ? `Phone Call (${phone})`
@@ -444,9 +442,9 @@ export function ContactBookingSection({
   };
 
   const buildMailtoHref = () => {
-    const label = INQUIRY_LABELS[selectedKind];
+    const label = inquiryLabels[selectedKind];
     const subject = `[${label}] ${name}${contextField ? ` · ${contextField}` : ''}`;
-    return `mailto:${MANAGEMENT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+    return `mailto:${managementEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       buildBriefText()
     )}`;
   };
@@ -473,7 +471,7 @@ export function ContactBookingSection({
 
     setSending(true);
     setSendStatus('idle');
-    const label = INQUIRY_LABELS[selectedKind];
+    const label = inquiryLabels[selectedKind];
     const cleanName = name.trim();
     const subject = `New ${label} Inquiry from ${cleanName}${contextField.trim() ? ` (${contextField.trim()})` : ''}`;
     const preferredContact =
@@ -540,7 +538,7 @@ export function ContactBookingSection({
 
       // Secondary fallback: FormSubmit
       if (!delivered) {
-        const formSubmitRes = await fetch(`https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`, {
+        const formSubmitRes = await fetch(`https://formsubmit.co/ajax/${managementEmail}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -566,10 +564,10 @@ export function ContactBookingSection({
   };
 
   const dateDisplay = dateFlexible
-    ? 'Flexible Date'
+    ? booking.flexibleDateLabel
     : selectedDate
       ? formatReadableDate(selectedDate)
-      : 'Select on calendar';
+      : booking.selectCalendarLabel;
 
   return (
     <section
@@ -584,13 +582,14 @@ export function ContactBookingSection({
         className="flex flex-col justify-between gap-4 border-b border-white/12 pb-8 md:flex-row md:items-end"
       >
         <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
-          Booking &amp; <span className="italic text-[#E86D7A]">Inquiries</span>
+          {booking.headingStart}{' '}
+          <span className="italic text-[#E86D7A]">{booking.headingHighlight}</span>
         </h2>
 
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#97AED6] uppercase">
             <MapPin className="h-3.5 w-3.5 text-[#E86D7A]" />
-            {ARTIST_PROFILE.origin}
+            {profile.origin}
           </span>
           <span className="text-white/20">·</span>
           <button
@@ -599,7 +598,7 @@ export function ContactBookingSection({
             className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[11px] text-[#F3F5F7] transition-colors hover:border-white/35"
           >
             {copied ? <Check className="h-3 w-3 text-[#3D7EFF]" /> : <Copy className="h-3 w-3 text-[#97AED6]" />}
-            {copied ? 'Copied' : MANAGEMENT_EMAIL}
+            {copied ? 'Copied' : managementEmail}
           </button>
         </div>
       </MorphPiece>
@@ -706,7 +705,7 @@ export function ContactBookingSection({
                     : 'border-white/15 bg-white/5 text-[#97AED6] hover:border-white/30 hover:text-white'
                 }`}
               >
-                Flexible Date
+                {booking.flexibleDateLabel}
               </button>
             </div>
           </div>
@@ -730,18 +729,18 @@ export function ContactBookingSection({
                       : `Inquiry ready for ${name}`}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[#97AED6]">
-                  {INQUIRY_LABELS[selectedKind]} · {dateDisplay}
+                  {inquiryLabels[selectedKind]} · {dateDisplay}
                   {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
                   {replyMethod === 'messenger' ? ` · Messenger ${messengerHandle}` : ''}
                   {contextField ? ` · ${contextField}` : ''}
                 </p>
                 {sendStatus === 'sent' ? (
                   <p className="mt-2 text-xs text-[#97AED6]/85">
-                    Delivered to <span className="text-[#F3F5F7]">{MANAGEMENT_EMAIL}</span>. You can also send via your email app or copy a copy below.
+                    Delivered to <span className="text-[#F3F5F7]">{managementEmail}</span>. You can also send via your email app or copy a copy below.
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-[#E86D7A]/90">
-                    Direct web delivery was unavailable—use your email app or copy the inquiry details below to send to {MANAGEMENT_EMAIL}.
+                    Direct web delivery was unavailable—use your email app or copy the inquiry details below to send to {managementEmail}.
                   </p>
                 )}
 
@@ -775,7 +774,7 @@ export function ContactBookingSection({
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
                   <span className="font-mono text-[10px] tracking-[0.18em] text-[#97AED6]/80 uppercase">
-                    Preferred Contact
+                    {booking.preferredContactLabel}
                   </span>
                   <div
                     role="group"
@@ -793,7 +792,7 @@ export function ContactBookingSection({
                       }`}
                     >
                       <Mail className="h-3 w-3" />
-                      Email
+                      {booking.emailTabLabel}
                     </button>
                     <button
                       type="button"
@@ -806,7 +805,7 @@ export function ContactBookingSection({
                       }`}
                     >
                       <Phone className="h-3 w-3" />
-                      Phone Call
+                      {booking.phoneTabLabel}
                     </button>
                     <button
                       type="button"
@@ -819,7 +818,7 @@ export function ContactBookingSection({
                       }`}
                     >
                       <MessageCircle className="h-3 w-3" />
-                      Messenger
+                      {booking.messengerTabLabel}
                     </button>
                   </div>
                 </div>
@@ -900,10 +899,10 @@ export function ContactBookingSection({
                       onChange={(e) => onChangeKind(e.target.value as InquiryKind)}
                       className="kerls-select mt-1.5"
                     >
-                      <option value="event">Live Show / Event</option>
-                      <option value="collab">Feature / Studio Collab</option>
-                      <option value="sync">Sync / Licensing</option>
-                      <option value="press">Press / Interview</option>
+                      <option value="event">{inquiryLabels.event}</option>
+                      <option value="collab">{inquiryLabels.collab}</option>
+                      <option value="sync">{inquiryLabels.sync}</option>
+                      <option value="press">{inquiryLabels.press}</option>
                     </select>
                   </div>
 
@@ -1047,35 +1046,14 @@ export function ContactBookingSection({
                       onChange={(e) => setScopeOption(e.target.value)}
                       className="kerls-select mt-1.5"
                     >
-                      {selectedKind === 'event' && (
-                        <>
-                          <option>Solo Set (30–45 min)</option>
-                          <option>Acoustic / Intimate Set</option>
-                          <option>Festival / Concert Showcase</option>
-                          <option>Private / Corporate Event</option>
-                        </>
-                      )}
-                      {selectedKind === 'collab' && (
-                        <>
-                          <option>Guest Verse / Vocal Feature</option>
-                          <option>Songwriting / Topline</option>
-                          <option>Full Co-Production</option>
-                        </>
-                      )}
-                      {selectedKind === 'sync' && (
-                        <>
-                          <option>Brand / Commercial Campaign</option>
-                          <option>Film / Documentary</option>
-                          <option>Social / Editorial Video</option>
-                        </>
-                      )}
-                      {selectedKind === 'press' && (
-                        <>
-                          <option>Interview / Podcast</option>
-                          <option>Feature Story / Review</option>
-                          <option>Live Acoustic Session</option>
-                        </>
-                      )}
+                      {selectedKind === 'event' &&
+                        booking.eventScopes.map((opt) => <option key={opt}>{opt}</option>)}
+                      {selectedKind === 'collab' &&
+                        booking.collabScopes.map((opt) => <option key={opt}>{opt}</option>)}
+                      {selectedKind === 'sync' &&
+                        booking.syncScopes.map((opt) => <option key={opt}>{opt}</option>)}
+                      {selectedKind === 'press' &&
+                        booking.pressScopes.map((opt) => <option key={opt}>{opt}</option>)}
                     </select>
                   </div>
 
@@ -1091,10 +1069,9 @@ export function ContactBookingSection({
                         onChange={(e) => setCallWindow(e.target.value)}
                         className="kerls-select mt-1.5"
                       >
-                        <option>Morning (9 AM – 12 PM)</option>
-                        <option>Afternoon (1 PM – 5 PM)</option>
-                        <option>Evening (6 PM – 9 PM)</option>
-                        <option>Flexible / Anytime</option>
+                        {booking.callWindows.map((win) => (
+                          <option key={win}>{win}</option>
+                        ))}
                       </select>
                     </div>
                   ) : (
@@ -1110,11 +1087,9 @@ export function ContactBookingSection({
                           onChange={(e) => setBudgetRange(e.target.value)}
                           className="kerls-select mt-1.5"
                         >
-                          <option>To Be Discussed</option>
-                          <option>Under ₱15,000</option>
-                          <option>₱15,000 – ₱35,000</option>
-                          <option>₱35,000 – ₱75,000</option>
-                          <option>₱75,000+</option>
+                          {booking.budgetRanges.map((b) => (
+                            <option key={b}>{b}</option>
+                          ))}
                         </select>
                       </div>
                     )
@@ -1123,7 +1098,7 @@ export function ContactBookingSection({
 
                 <div>
                   <label htmlFor="booking-message" className="block text-xs font-medium text-[#97AED6]">
-                    Notes *
+                    {booking.notesLabel}
                   </label>
                   <textarea
                     id="booking-message"
@@ -1131,7 +1106,7 @@ export function ContactBookingSection({
                     rows={3}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share timing, sound setup, or project details..."
+                    placeholder={booking.notesPlaceholder}
                     className="mt-1.5 w-full resize-none rounded-xl border border-white/12 bg-[#030814]/80 px-3.5 py-2.5 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
                   />
                 </div>
@@ -1139,16 +1114,16 @@ export function ContactBookingSection({
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-mono text-[11px] text-[#97AED6]">
-                      Direct: <span className="text-[#F3F5F7]">{MANAGEMENT_EMAIL}</span>
+                      {booking.directLabel} <span className="text-[#F3F5F7]">{managementEmail}</span>
                     </span>
                     <a
-                      href={MESSENGER_URL}
+                      href={messengerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-full border border-[#3D7EFF]/45 bg-[#3D7EFF]/12 px-3.5 py-1.5 font-mono text-[11px] text-[#97AED6] transition-colors hover:border-[#3D7EFF] hover:bg-[#3D7EFF]/25 hover:text-white"
                     >
                       <MessageCircle className="h-3.5 w-3.5 text-[#3D7EFF]" />
-                      Direct Messenger
+                      {booking.directMessengerLabel}
                     </a>
                   </div>
                   <button
@@ -1159,12 +1134,12 @@ export function ContactBookingSection({
                     {sending ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Sending...
+                        {booking.sendingButtonLabel}
                       </>
                     ) : (
                       <>
                         <Send className="h-3.5 w-3.5" />
-                        Send Inquiry
+                        {booking.submitButtonLabel}
                       </>
                     )}
                   </button>
