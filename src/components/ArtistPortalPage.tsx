@@ -212,11 +212,16 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
 
   useEffect(() => {
     let active = true;
-    fetch('/api/portal-auth')
-      .then((res) => res.json())
+    fetch('/api/portal-auth', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error('Auth endpoint failed');
+        return res.json();
+      })
       .then((json: { authenticated?: boolean; configured?: boolean; mode?: 'vercel' | 'local-dev' }) => {
         if (!active) return;
-        setAuthenticated(Boolean(json.authenticated));
+        const authed = Boolean(json.authenticated);
+        setAuthenticated(authed);
+        if (!authed) clearPreviewDraft();
         setAuthConfigured(json.configured !== false);
         if (json.mode) setAuthMode(json.mode);
       })
@@ -239,6 +244,7 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
     try {
       const res = await fetch('/api/portal-auth', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
@@ -258,8 +264,16 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
   };
 
   const handleLogout = async () => {
-    await fetch('/api/portal-auth', { method: 'DELETE' }).catch(() => {});
+    await fetch('/api/portal-auth', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    }).catch(() => {});
+    clearPreviewDraft();
+    setDraft(structuredClone(PORTFOLIO_DATA));
     setAuthenticated(false);
+    setPassword('');
+    setStatusBanner(null);
   };
 
   const handleMediaUpload = async (
@@ -319,7 +333,7 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
       const json = (await res.json()) as { ok?: boolean; error?: string; mode?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || 'Publish failed');
 
-      setPreviewDraft(draft);
+      clearPreviewDraft();
       setStatusBanner({
         type: 'ok',
         text:

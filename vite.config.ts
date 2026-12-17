@@ -24,6 +24,7 @@ function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
 function sendJson(res: ServerResponse, status: number, payload: unknown, extraHeaders?: Record<string, string>) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
   }

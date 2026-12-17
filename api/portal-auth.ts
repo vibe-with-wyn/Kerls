@@ -35,7 +35,11 @@ function isAuthenticated(request: Request): boolean {
 function json(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
   });
 }
 
@@ -47,6 +51,7 @@ function buildCookie(token: string, maxAge: number): string {
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${maxAge}`,
+    maxAge <= 0 ? 'Expires=Thu, 01 Jan 1970 00:00:00 GMT' : '',
     isProd ? 'Secure' : '',
   ]
     .filter(Boolean)

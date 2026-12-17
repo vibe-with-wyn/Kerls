@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { PORTFOLIO_DATA, PortfolioData } from '../data/catalog';
 
 const DRAFT_STORAGE_KEY = 'kerls_portal_preview_draft';
@@ -39,7 +39,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
-  const setPreviewDraft = (next: PortfolioData) => {
+  const setPreviewDraft = useCallback((next: PortfolioData) => {
     setData(next);
     setHasDraft(true);
     try {
@@ -47,9 +47,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore quota errors
     }
-  };
+  }, []);
 
-  const clearPreviewDraft = () => {
+  const clearPreviewDraft = useCallback(() => {
     setData(PORTFOLIO_DATA);
     setHasDraft(false);
     try {
@@ -57,7 +57,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
-  };
+  }, []);
 
   return (
     <PortfolioContext.Provider value={{ data, hasDraft, setPreviewDraft, clearPreviewDraft }}>

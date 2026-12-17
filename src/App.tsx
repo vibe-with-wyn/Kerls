@@ -82,6 +82,25 @@ function AppShell() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Ensure draft preview banner only remains active while portal session is still authenticated
+  useEffect(() => {
+    if (!hasDraft || currentPage === 'portal') return;
+    let active = true;
+    fetch('/api/portal-auth', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { authenticated: false }))
+      .then((json: { authenticated?: boolean }) => {
+        if (active && !json.authenticated) {
+          clearPreviewDraft();
+        }
+      })
+      .catch(() => {
+        if (active) clearPreviewDraft();
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasDraft, currentPage, clearPreviewDraft]);
+
   // Keep active track synced if edited/reordered in portal preview
   useEffect(() => {
     const updated = allTracks.find((t) => t.id === currentTrack?.id);
