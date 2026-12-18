@@ -70,6 +70,44 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+function readAudioDuration(file: File): Promise<string | undefined> {
+  if (!file.type.startsWith('audio/')) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const audio = new Audio();
+    const finish = (secs?: number) => {
+      URL.revokeObjectURL(objectUrl);
+      if (!secs || !Number.isFinite(secs) || secs <= 0) {
+        resolve(undefined);
+        return;
+      }
+      const total = Math.round(secs);
+      const mins = Math.floor(total / 60);
+      const rem = total % 60;
+      resolve(`${mins}:${rem.toString().padStart(2, '0')}`);
+    };
+    const timer = window.setTimeout(() => finish(undefined), 4000);
+    audio.addEventListener(
+      'loadedmetadata',
+      () => {
+        window.clearTimeout(timer);
+        finish(audio.duration);
+      },
+      { once: true }
+    );
+    audio.addEventListener(
+      'error',
+      () => {
+        window.clearTimeout(timer);
+        finish(undefined);
+      },
+      { once: true }
+    );
+    audio.src = objectUrl;
+    audio.load();
+  });
+}
+
 function FieldLabel({ label, hint }: { label: string; hint?: string }) {
   return (
     <div className="mb-1.5 flex items-baseline justify-between gap-2">
@@ -146,7 +184,7 @@ function MediaField({
   value: string;
   accept: string;
   kind: 'image' | 'audio' | 'video';
-  onChange: (url: string) => void;
+  onChange: (url: string, meta?: { duration?: string }) => void;
   onUpload: (file: File, kind: 'image' | 'audio' | 'video', fieldKey: string) => Promise<string | null>;
   uploadingKey: string | null;
   fieldKey: string;
@@ -180,8 +218,11 @@ function MediaField({
               const file = e.target.files?.[0];
               e.target.value = '';
               if (!file) return;
-              const uploadedUrl = await onUpload(file, kind, fieldKey);
-              if (uploadedUrl) onChange(uploadedUrl);
+              const [uploadedUrl, duration] = await Promise.all([
+                onUpload(file, kind, fieldKey),
+                kind === 'audio' ? readAudioDuration(file) : Promise.resolve(undefined),
+              ]);
+              if (uploadedUrl) onChange(uploadedUrl, duration ? { duration } : undefined);
             }}
           />
         </label>
@@ -191,7 +232,7 @@ function MediaField({
 }
 
 export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPortalPageProps) {
-  const { data, setPreviewDraft, clearPreviewDraft } = usePortfolio();
+  const { data, hasDraft, setPreviewDraft, clearPreviewDraft } = usePortfolio();
   const [draft, setDraft] = useState<PortfolioData>(() => structuredClone(data));
   const [activeTab, setActiveTab] = useState<PortalTab>('tracks');
   const [trackGroup, setTrackGroup] = useState<'singles' | 'album'>('album');
@@ -234,7 +275,26 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
     return () => {
       active = false;
     };
-  }, []);
+  }, [clearPreviewDraft]);
+
+  // Pull newest committed portfolio.json from GitHub on /portal load when authenticated (unless actively previewing a draft)
+  useEffect(() => {
+    if (!authenticated || hasDraft) return;
+    let active = true;
+    fetch('/api/portal-publish', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; portfolio?: PortfolioData } | null) => {
+        if (active && json?.ok && json.portfolio) {
+          setDraft(structuredClone(json.portfolio));
+        }
+      })
+      .catch(() => {
+        // Keep bundled portfolio.json on transient fetch error
+      });
+    return () => {
+      active = false;
+    };
+  }, [authenticated, hasDraft]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -648,6 +708,11 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs text-[#E86D7A]">#{track.trackNumber}</span>
                     <h3 className="font-serif text-2xl italic text-[#F3F5F7]">{track.title || 'Untitled'}</h3>
+                    {track.duration && (
+                      <span className="rounded-full border border-white/12 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] text-[#97AED6]">
+                        {track.duration}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -723,9 +788,13 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                     fieldKey={`track-audio-${track.id}`}
                     uploadingKey={uploadingKey}
                     onUpload={handleMediaUpload}
-                    onChange={(val) => {
+                    onChange={(val, meta) => {
                       const next = [...currentTracks];
-                      next[idx] = { ...track, src: val };
+                      next[idx] = {
+                        ...track,
+                        src: val,
+                        ...(meta?.duration ? { duration: meta.duration } : {}),
+                      };
                       updateTracksList(trackGroup, next);
                     }}
                   />

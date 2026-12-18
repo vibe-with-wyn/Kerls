@@ -1,9 +1,4 @@
-import {
-  ALL_TRACKS,
-  ARTIST_PROFILE,
-  LOOKBOOK_FRAMES,
-  UNREQUITED_LOVE_TRACKS,
-} from '../data/catalog';
+import { PORTFOLIO_DATA, PortfolioData } from '../data/catalog';
 
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
@@ -34,22 +29,22 @@ function preloadAudioReady(src: string, mode: 'auto' | 'metadata'): Promise<void
 
 /**
  * Tier 1 (Blocking, minimal): preloads only the hero/vinyl visuals and the
- * default opening track ("Confession") so playback and above-the-fold visuals
- * start immediately upon entry, capped by a safety timeout.
+ * default opening track so playback and above-the-fold visuals start immediately
+ * upon entry, supporting both local static assets and Vercel Blob URLs.
  */
 export function preloadEssentialAssets(
   onProgress: (ratio: number) => void,
-  timeoutMs = 3500
+  timeoutMs = 3500,
+  portfolio: PortfolioData = PORTFOLIO_DATA
 ): Promise<void> {
-  const defaultTrack = UNREQUITED_LOVE_TRACKS[0];
+  const defaultTrack = portfolio.tracks.album[0] ?? portfolio.tracks.singles[0];
   const essentialImages = Array.from(
     new Set(
       [
-        '/images/promo-05.webp',
-        ARTIST_PROFILE.heroImage,
-        ARTIST_PROFILE.portraitImage,
-        ARTIST_PROFILE.albumArt,
-        ARTIST_PROFILE.ambientPoster,
+        portfolio.profile.heroImage,
+        portfolio.profile.portraitImage,
+        portfolio.profile.albumArt,
+        portfolio.profile.ambientPoster,
         defaultTrack?.previewImageSrc,
       ].filter((src): src is string => Boolean(src))
     )
@@ -94,22 +89,23 @@ let backgroundStarted = false;
 
 /**
  * Tier 2 (Non-blocking background): gently warms remaining gallery stills,
- * track covers, and audio metadata during browser idle slices after entry.
+ * track covers (including Vercel Blob URLs), and audio metadata during idle slices.
  */
-export function preloadBackgroundCatalog(): void {
+export function preloadBackgroundCatalog(portfolio: PortfolioData = PORTFOLIO_DATA): void {
   if (backgroundStarted) return;
   backgroundStarted = true;
 
+  const allTracks = [...portfolio.tracks.singles, ...portfolio.tracks.album];
   const secondaryImages = Array.from(
     new Set(
       [
-        ...ALL_TRACKS.map((t) => t.previewImageSrc),
-        ...LOOKBOOK_FRAMES.map((f) => f.src),
+        ...allTracks.map((t) => t.previewImageSrc),
+        ...portfolio.lookbook.frames.map((f) => f.src),
       ].filter((src): src is string => Boolean(src))
     )
   );
 
-  const secondaryAudio = ALL_TRACKS.slice(1).map((t) => t.src);
+  const secondaryAudio = allTracks.slice(1).map((t) => t.src).filter(Boolean);
 
   const scheduleIdle = (cb: () => void) => {
     const win = window as Window & {

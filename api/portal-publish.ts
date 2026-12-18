@@ -1,50 +1,73 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isPortalAuthenticated, jsonResponse } from './_auth.js';
 
-const SESSION_COOKIE_NAME = 'kerls_portal_session';
 const TARGET_FILE_PATH = 'src/data/portfolio.json';
 
-function isAuthenticated(request: Request): boolean {
-  const expected = process.env.PORTAL_PASSWORD;
-  if (!expected) return false;
-  const secret = process.env.PORTAL_SECRET || expected;
-  const header = request.headers.get('cookie') || '';
-  const match = header
-    .split(';')
-    .map((p) => p.trim())
-    .find((p) => p.startsWith(`${SESSION_COOKIE_NAME}=`));
-  if (!match) return false;
-
-  const token = decodeURIComponent(match.slice(SESSION_COOKIE_NAME.length + 1));
-  const [payload, sig] = token.split('.');
-  if (!payload || !sig) return false;
-
-  const exp = Number(payload);
-  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSig = createHmac('sha256', secret).update(payload).digest('base64url');
-  const a = Buffer.from(sig, 'utf8');
-  const b = Buffer.from(expectedSig, 'utf8');
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-export async function POST(request: Request): Promise<Response> {
-  if (!isAuthenticated(request)) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
-
+function getGitHubConfig() {
   const githubToken = process.env.GITHUB_TOKEN;
   const githubRepo = process.env.GITHUB_REPO;
   const githubBranch = process.env.GITHUB_BRANCH || 'main';
+  return { githubToken, githubRepo, githubBranch };
+}
 
+function buildGitHubHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'kerls-portfolio-portal',
+    'Content-Type': 'application/json',
+  };
+}
+
+export async function GET(request: Request): Promise<Response> {
+  if (!isPortalAuthenticated(request)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401);
+  }
+
+  const { githubToken, githubRepo, githubBranch } = getGitHubConfig();
   if (!githubToken || !githubRepo) {
-    return json(
+    return jsonResponse(
+      { error: 'GITHUB_TOKEN or GITHUB_REPO is not configured in Vercel Environment Variables.' },
+      500
+    );
+  }
+
+  const apiUrl = `https://api.github.com/repos/${githubRepo}/contents/${TARGET_FILE_PATH}?ref=${encodeURIComponent(githubBranch)}`;
+
+  try {
+    const res = await fetch(apiUrl, {
+      headers: buildGitHubHeaders(githubToken),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return jsonResponse({ error: `GitHub read failed (${res.status}): ${errText}` }, 502);
+    }
+
+    const fileMeta = (await res.json()) as { content?: string; encoding?: string; sha?: string };
+    if (!fileMeta.content) {
+      return jsonResponse({ error: 'GitHub response missing file content' }, 502);
+    }
+
+    const decoded = Buffer.from(fileMeta.content.replace(/\n/g, ''), 'base64').toString('utf8');
+    const portfolio = JSON.parse(decoded) as unknown;
+    return jsonResponse({ ok: true, mode: 'github', sha: fileMeta.sha, portfolio });
+  } catch (err) {
+    return jsonResponse(
+      { error: (err as Error).message || 'Failed to read latest portfolio from GitHub' },
+      500
+    );
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!isPortalAuthenticated(request)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401);
+  }
+
+  const { githubToken, githubRepo, githubBranch } = getGitHubConfig();
+  if (!githubToken || !githubRepo) {
+    return jsonResponse(
       { error: 'GITHUB_TOKEN or GITHUB_REPO is not configured in Vercel Environment Variables.' },
       500
     );
@@ -57,32 +80,28 @@ export async function POST(request: Request): Promise<Response> {
     portfolioPayload = body.portfolio;
     if (body.message?.trim()) commitMessage = body.message.trim();
   } catch {
-    return json({ error: 'Invalid JSON payload' }, 400);
+    return jsonResponse({ error: 'Invalid JSON payload' }, 400);
   }
 
   if (!portfolioPayload || typeof portfolioPayload !== 'object') {
-    return json({ error: 'Missing portfolio data' }, 400);
+    return jsonResponse({ error: 'Missing portfolio data' }, 400);
   }
 
   const apiUrl = `https://api.github.com/repos/${githubRepo}/contents/${TARGET_FILE_PATH}`;
-  const ghHeaders = {
-    Authorization: `Bearer ${githubToken}`,
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'kerls-portfolio-portal',
-    'Content-Type': 'application/json',
-  };
+  const ghHeaders = buildGitHubHeaders(githubToken);
 
   try {
     let sha: string | undefined;
     const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(githubBranch)}`, {
       headers: ghHeaders,
+      cache: 'no-store',
     });
     if (getRes.ok) {
       const existing = (await getRes.json()) as { sha?: string };
       sha = existing.sha;
     } else if (getRes.status !== 404) {
       const errText = await getRes.text();
-      return json({ error: `GitHub read failed (${getRes.status}): ${errText}` }, 502);
+      return jsonResponse({ error: `GitHub read failed (${getRes.status}): ${errText}` }, 502);
     }
 
     const formattedJson = JSON.stringify(portfolioPayload, null, 2) + '\n';
@@ -101,17 +120,17 @@ export async function POST(request: Request): Promise<Response> {
 
     if (!putRes.ok) {
       const errText = await putRes.text();
-      return json({ error: `GitHub commit failed (${putRes.status}): ${errText}` }, 502);
+      return jsonResponse({ error: `GitHub commit failed (${putRes.status}): ${errText}` }, 502);
     }
 
     const result = (await putRes.json()) as { commit?: { sha?: string; html_url?: string } };
-    return json({
+    return jsonResponse({
       ok: true,
       mode: 'github',
       commitSha: result.commit?.sha,
       commitUrl: result.commit?.html_url,
     });
   } catch (err) {
-    return json({ error: (err as Error).message || 'Failed to publish to GitHub' }, 500);
+    return jsonResponse({ error: (err as Error).message || 'Failed to publish to GitHub' }, 500);
   }
 }

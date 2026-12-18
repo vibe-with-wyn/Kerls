@@ -8,6 +8,7 @@ export interface Track {
   featured?: string;
   producer?: string;
   src: string;
+  duration?: string;
   note: string;
   videoPreviewSrc?: string;
   videoPosterSrc?: string;

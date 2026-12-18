@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'kerls-cache-v1';
+const CACHE_VERSION = 'kerls-cache-v2';
 const SHELL_URLS = ['/', '/journey', '/images/album-art.webp', '/images/promo-05.webp'];
 
 self.addEventListener('install', (event) => {
@@ -21,17 +21,34 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
-  // Never intercept Range media requests (/audio/*.mp3, /video/*.mp4) so scrubbing works cleanly
+  // Never intercept Range media requests so scrubbing works cleanly
   if (request.headers.has('range')) return;
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/audio/') || url.pathname.startsWith('/video/')) {
+  const isSameOrigin = url.origin === self.location.origin;
+
+  // Always bypass portal APIs, portal pages, and streamed local audio/video
+  if (
+    isSameOrigin &&
+    (url.pathname.startsWith('/api/portal-') ||
+      url.pathname.startsWith('/api/') ||
+      url.pathname === '/portal' ||
+      url.pathname === '/admin' ||
+      url.pathname.startsWith('/audio/') ||
+      url.pathname.startsWith('/video/'))
+  ) {
     return;
   }
 
-  const isSameOrigin = url.origin === self.location.origin;
   const isGoogleFonts =
     url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com';
+  const isVercelBlob = url.hostname.endsWith('.public.blob.vercel-storage.com');
+  const isImageExt = /\.(webp|png|jpe?g|avif|gif|svg)(\?|$)/i.test(url.pathname);
+
+  // Skip caching Blob audio/video streams so playback & range seeking remain untouched
+  if (isVercelBlob && !isImageExt) {
+    return;
+  }
 
   // 1. HTML navigation requests: network-first with cached shell fallback
   if (isSameOrigin && request.mode === 'navigate') {
@@ -65,8 +82,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static images & Google Fonts: stale-while-revalidate for instant repeat loads
-  if ((isSameOrigin && url.pathname.startsWith('/images/')) || isGoogleFonts) {
+  // 3. Static images, uploaded Blob images & Google Fonts: stale-while-revalidate
+  if (
+    (isSameOrigin && (url.pathname.startsWith('/images/') || url.pathname.startsWith('/uploads/'))) ||
+    (isVercelBlob && isImageExt) ||
+    isGoogleFonts
+  ) {
     event.respondWith(
       caches.open(CACHE_VERSION).then((cache) =>
         cache.match(request).then((cached) => {

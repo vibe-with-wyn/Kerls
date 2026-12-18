@@ -7,7 +7,13 @@ export async function optimizeImageToWebp(
   maxDimension = 1600,
   quality = 0.84
 ): Promise<File> {
-  if (!file.type.startsWith('image/')) return file;
+  if (
+    !file.type.startsWith('image/') ||
+    file.type === 'image/svg+xml' ||
+    file.type === 'image/gif'
+  ) {
+    return file;
+  }
 
   const bitmapUrl = URL.createObjectURL(file);
   try {

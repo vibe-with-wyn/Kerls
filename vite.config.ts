@@ -55,7 +55,7 @@ function localPortalDevPlugin(): Plugin {
               res,
               200,
               { authenticated: true, mode: 'local-dev' },
-              { 'Set-Cookie': 'kerls_local_portal=ok; Path=/; HttpOnly; SameSite=Lax' }
+              { 'Set-Cookie': 'kerls_local_portal=ok; Path=/; HttpOnly; SameSite=Strict' }
             );
           }
           if (req.method === 'DELETE') {
@@ -63,9 +63,16 @@ function localPortalDevPlugin(): Plugin {
               res,
               200,
               { authenticated: false },
-              { 'Set-Cookie': 'kerls_local_portal=; Path=/; Max-Age=0' }
+              { 'Set-Cookie': 'kerls_local_portal=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT' }
             );
           }
+        }
+
+        if (url === '/api/portal-publish' && req.method === 'GET') {
+          if (!isAuthed) return sendJson(res, 401, { error: 'Unauthorized' });
+          const outPath = path.resolve(process.cwd(), 'src/data/portfolio.json');
+          const portfolio = JSON.parse(fs.readFileSync(outPath, 'utf8')) as unknown;
+          return sendJson(res, 200, { ok: true, mode: 'local-dev', portfolio });
         }
 
         if (url === '/api/portal-publish' && req.method === 'POST') {

@@ -202,7 +202,7 @@ function AppShell() {
   const handlePreloaderComplete = useCallback(
     (withSound: boolean) => {
       setPreloaderDone(true);
-      preloadBackgroundCatalog();
+      preloadBackgroundCatalog(data);
       if (withSound) {
         const openingTrack = albumTracks[0] ?? singlesTracks[0];
         if (openingTrack) {
@@ -212,7 +212,7 @@ function AppShell() {
         }
       }
     },
-    [albumTracks, singlesTracks]
+    [data, albumTracks, singlesTracks]
   );
 
   useEffect(() => {

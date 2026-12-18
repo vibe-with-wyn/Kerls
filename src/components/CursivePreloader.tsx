@@ -25,18 +25,19 @@ export function CursivePreloader({ onComplete }: CursivePreloaderProps) {
     const minDrawMs = prefersReducedMotion ? 120 : 1150;
     const minTimer = new Promise<void>((resolve) => window.setTimeout(resolve, minDrawMs));
 
-    Promise.all([preloadEssentialAssets((ratio) => active && setProgress(ratio), 3500), minTimer]).then(
-      () => {
-        if (!active) return;
-        setProgress(1);
-        setReady(true);
-      }
-    );
+    Promise.all([
+      preloadEssentialAssets((ratio) => active && setProgress(ratio), 3500, data),
+      minTimer,
+    ]).then(() => {
+      if (!active) return;
+      setProgress(1);
+      setReady(true);
+    });
 
     return () => {
       active = false;
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, data]);
 
   const finish = (withSound: boolean) => {
     if (doneRef.current) return;
