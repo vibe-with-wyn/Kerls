@@ -455,10 +455,7 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
     return (
       <div className="relative z-20 flex min-h-screen items-center justify-center px-6 py-16">
         <div className="w-full max-w-md rounded-3xl border border-white/14 bg-[#060E20]/90 p-8 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#C83E4D]/40 bg-[#C83E4D]/15 text-[#E86D7A]">
-              <Lock className="h-4 w-4" />
-            </span>
+          <div className="flex items-center">
             <button
               type="button"
               onClick={onExitPortal}
@@ -687,7 +684,8 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                     project: trackGroup === 'singles' ? 'Singles' : 'Unrequited Love',
                     src: '',
                     note: '',
-                    previewImageSrc: draft.profile.albumArt,
+                    previewImageSrc:
+                      trackGroup === 'singles' ? draft.profile.portraitImage : draft.profile.albumArt,
                     spineColor: SPINE_SWATCHES[currentTracks.length % SPINE_SWATCHES.length],
                   };
                   updateTracksList(trackGroup, [...currentTracks, newTrack]);
@@ -698,6 +696,49 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                 Add {trackGroup === 'singles' ? 'Single' : 'Album Track'}
               </button>
             </div>
+
+            {trackGroup === 'album' && (
+              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/12 bg-[#060E20]/80 p-5">
+                {draft.profile.albumArt && (
+                  <img
+                    src={draft.profile.albumArt}
+                    alt="Album cover preview"
+                    className="h-16 w-16 shrink-0 rounded-xl border border-white/15 object-cover"
+                  />
+                )}
+                <div className="min-w-[240px] flex-1">
+                  <MediaField
+                    label="Album Cover Art (Default for Album Tracks & Wall Poster)"
+                    value={draft.profile.albumArt}
+                    accept="image/*"
+                    kind="image"
+                    fieldKey="tracks-album-cover"
+                    uploadingKey={uploadingKey}
+                    onUpload={handleMediaUpload}
+                    onChange={(v) => setDraft((p) => ({ ...p, profile: { ...p.profile, albumArt: v } }))}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateTracksList(
+                      'album',
+                      draft.tracks.album.map((t) => ({
+                        ...t,
+                        previewImageSrc: draft.profile.albumArt || undefined,
+                      }))
+                    );
+                    setStatusBanner({
+                      type: 'ok',
+                      text: 'Applied Album Cover Art to all album tracks.',
+                    });
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-2 font-mono text-[10px] tracking-[0.14em] text-[#F3F5F7] uppercase transition-colors hover:border-[#C83E4D] hover:bg-[#C83E4D]/20"
+                >
+                  Apply to All Album Tracks
+                </button>
+              </div>
+            )}
 
             {currentTracks.map((track, idx) => (
               <div
@@ -1234,7 +1275,56 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
             </div>
 
             <div className="space-y-4 rounded-3xl border border-white/12 bg-[#060E20]/85 p-6">
-              <h2 className="font-serif text-3xl italic text-[#F3F5F7]">Listening Room Labels</h2>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 className="font-serif text-3xl italic text-[#F3F5F7]">
+                  Listening Room View &amp; Labels
+                </h2>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#97AED6]/80 uppercase">
+                    Default View
+                  </span>
+                  <div className="inline-flex rounded-full border border-white/15 bg-[#030814] p-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => ({
+                          ...p,
+                          site: {
+                            ...p.site,
+                            musicStage: { ...p.site.musicStage, defaultView: 'wall' },
+                          },
+                        }))
+                      }
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                        (draft.site.musicStage.defaultView ?? 'wall') === 'wall'
+                          ? 'bg-[#F3F5F7] text-[#060E20]'
+                          : 'text-[#97AED6] hover:text-white'
+                      }`}
+                    >
+                      {draft.site.musicStage.recordWallLabel || 'Record Wall'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => ({
+                          ...p,
+                          site: {
+                            ...p.site,
+                            musicStage: { ...p.site.musicStage, defaultView: 'lounge' },
+                          },
+                        }))
+                      }
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                        draft.site.musicStage.defaultView === 'lounge'
+                          ? 'bg-[#C83E4D] text-white'
+                          : 'text-[#97AED6] hover:text-white'
+                      }`}
+                    >
+                      {draft.site.musicStage.studioLoungeLabel || 'Studio Lounge'}
+                    </button>
+                  </div>
+                </div>
+              </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <TextInput
                   label="View Switcher Bar Label"

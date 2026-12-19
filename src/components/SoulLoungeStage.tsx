@@ -1840,7 +1840,12 @@ export const SoulLoungeStage: React.FC<SoulLoungeStageProps> = ({
                         {/* Revolving Track Cover Artwork & Accent Ring Center Label */}
                         <circle cx="0" cy="0" r="23" fill={activeAccent} />
                         <image
-                          href={currentTrack.previewImageSrc || '/images/album-art.webp'}
+                          href={
+                            currentTrack.previewImageSrc ||
+                            (currentTrack.project === 'Singles'
+                              ? profile.portraitImage
+                              : profile.albumArt)
+                          }
                           x="-20"
                           y="-20"
                           width="40"

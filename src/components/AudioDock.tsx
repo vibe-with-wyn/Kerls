@@ -2,6 +2,7 @@ import { MutableRefObject, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { Track } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 
 interface AudioDockProps {
   track: Track | null;
@@ -31,6 +32,9 @@ export function AudioDock({
   onNext,
   onEnded,
 }: AudioDockProps) {
+  const { data } = usePortfolio();
+  const fallbackCover =
+    track?.project === 'Singles' ? data.profile.portraitImage : data.profile.albumArt;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const meterCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -203,7 +207,7 @@ export function AudioDock({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[#F3F5F7]/15 bg-[#10244E]">
                   <img
-                    src={track.previewImageSrc || '/images/album-art.webp'}
+                    src={track.previewImageSrc || fallbackCover}
                     alt=""
                     width={40}
                     height={40}

@@ -51,7 +51,9 @@ function AppShell() {
   const [currentPage, setCurrentPage] = useState<RoutePage>(getInitialRoute);
   const [preloaderDone, setPreloaderDone] = useState(() => getInitialRoute() === 'portal');
   const [activeSide, setActiveSide] = useState<'A' | 'B'>('B');
-  const [musicStageOption, setMusicStageOption] = useState<'wall' | 'lounge'>('wall');
+  const [musicStageOption, setMusicStageOption] = useState<'wall' | 'lounge'>(() =>
+    site.musicStage.defaultView === 'lounge' ? 'lounge' : 'wall'
+  );
   const [currentTrack, setCurrentTrack] = useState<Track>(
     () => albumTracks[0] ?? singlesTracks[0]
   );
@@ -110,6 +112,11 @@ function AppShell() {
       setCurrentTrack(albumTracks[0] ?? singlesTracks[0]);
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync default listening room view when changed via portal preview/publish
+  useEffect(() => {
+    setMusicStageOption(site.musicStage.defaultView === 'lounge' ? 'lounge' : 'wall');
+  }, [site.musicStage.defaultView]);
 
   const openPortalPage = useCallback(() => {
     if (window.location.pathname !== '/portal') {

@@ -150,7 +150,7 @@ export function VinylTurntableStage({
   };
 
   const coverArt =
-    currentTrack.previewImageSrc ??
+    currentTrack.previewImageSrc ||
     (currentTrack.project === 'Singles' ? profile.portraitImage : profile.albumArt);
 
   const visibleShelfTracks = activeSide === 'A' ? singlesTracks : albumTracks;
@@ -193,7 +193,7 @@ export function VinylTurntableStage({
   const renderVinylContainer = (track: Track) => {
     const isActive = currentTrack.id === track.id;
     const thumbArt =
-      track.previewImageSrc ??
+      track.previewImageSrc ||
       (track.project === 'Singles' ? profile.portraitImage : profile.albumArt);
     const isSinglesView = activeSide === 'A';
 

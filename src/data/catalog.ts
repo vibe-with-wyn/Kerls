@@ -62,6 +62,7 @@ export interface PortfolioData {
       bookingCtaLabel: string;
     };
     musicStage: {
+      defaultView?: 'wall' | 'lounge';
       viewBarLabel: string;
       recordWallLabel: string;
       studioLoungeLabel: string;

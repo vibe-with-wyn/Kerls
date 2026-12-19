@@ -16,6 +16,7 @@
       "bookingCtaLabel": "Booking & Inquiries"
     },
     "musicStage": {
+      "defaultView": "wall",
       "viewBarLabel": "Listening Room View",
       "recordWallLabel": "Record Wall",
       "studioLoungeLabel": "Studio Lounge",
@@ -155,7 +156,7 @@
         "featured": "Renée, HRLD VICADA",
         "src": "/audio/unrequited-love/Kerls%20-%20I'll%20Give%20You%20feat.%20Ren%C3%A9e,%20HRLD%20VICADA%20(Official%20Lyric%20Video).mp3",
         "note": "Layered vocal harmonies with Renée and HRLD VICADA in quiet vulnerability.",
-        "previewImageSrc": "/images/promo-02.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#3D7EFF"
       },
       {
@@ -168,7 +169,7 @@
         "note": "Warm R&B dialogue featuring Ecy, balancing tenderness and restraint.",
         "videoPreviewSrc": "/video/u-visualizer.mp4",
         "videoPosterSrc": "/images/u-poster.webp",
-        "previewImageSrc": "/images/u-poster.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#97AED6"
       },
       {
@@ -179,7 +180,7 @@
         "featured": "HRLD VICADA",
         "src": "/audio/unrequited-love/Kerls%20-%20Feather%20feat.%20HRLD%20VICADA%20(Official%20Lyric%20Video).mp3",
         "note": "Airy chords and soft pocket percussion framing Kerls and HRLD VICADA.",
-        "previewImageSrc": "/images/promo-04.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#D98A4E"
       },
       {
@@ -189,7 +190,7 @@
         "project": "Unrequited Love",
         "src": "/audio/unrequited-love/Tanggap.mp3",
         "note": "Making peace with loving honestly even when affection goes unreturned.",
-        "previewImageSrc": "/images/promo-03.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#E86D7A"
       },
       {
@@ -201,7 +202,7 @@
         "note": "A midnight reflection on lingering memories that walk beside you after someone leaves.",
         "videoPreviewSrc": "/video/anino-intro-clip.mp4",
         "videoPosterSrc": "/images/anino-poster.webp",
-        "previewImageSrc": "/images/anino-poster.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#3D7EFF"
       },
       {
@@ -211,7 +212,7 @@
         "project": "Unrequited Love",
         "src": "/audio/unrequited-love/Kerls%20-%20Di%20Makausad%20(Official%20Lyric%20Video).mp3",
         "note": "Caught between moving forward and holding onto a feeling with no place to land.",
-        "previewImageSrc": "/images/promo-05.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#97AED6"
       },
       {
@@ -221,7 +222,7 @@
         "project": "Unrequited Love",
         "src": "/audio/unrequited-love/Kerls%20-%20Selfish%20(Official%20Lyric%20Video).mp3",
         "note": "Admitting the quiet conflict between self-preservation and wishing someone would stay.",
-        "previewImageSrc": "/images/promo-01.webp",
+        "previewImageSrc": "/images/album-art.webp",
         "spineColor": "#C83E4D"
       }
     ]
