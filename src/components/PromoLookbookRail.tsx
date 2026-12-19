@@ -5,7 +5,7 @@ import { LookbookFrame } from '../data/catalog';
 import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
-const INITIAL_VISIBLE_COUNT = 8;
+const FRAMES_PER_PAGE = 8;
 
 export function PromoLookbookRail() {
   const { data } = usePortfolio();
@@ -16,7 +16,7 @@ export function PromoLookbookRail() {
   const morphProgress = useSectionMorph(sectionRef);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(0);
 
   // Subtle compositor-only scroll parallax separating odd/even editorial columns
   const { scrollYProgress } = useScroll({
@@ -26,10 +26,10 @@ export function PromoLookbookRail() {
   const oddColumnY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [20, -20]);
   const evenColumnY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [-14, 24]);
 
-  const visibleFrames =
-    showAll || frames.length <= INITIAL_VISIBLE_COUNT
-      ? frames
-      : frames.slice(0, INITIAL_VISIBLE_COUNT);
+  const totalPages = Math.max(1, Math.ceil(frames.length / FRAMES_PER_PAGE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageStart = safePage * FRAMES_PER_PAGE;
+  const visibleFrames = frames.slice(pageStart, pageStart + FRAMES_PER_PAGE);
 
   const activeFrame: LookbookFrame | null =
     activeIndex !== null ? frames[activeIndex] ?? null : null;
@@ -145,7 +145,7 @@ export function PromoLookbookRail() {
                 >
                   <button
                     type="button"
-                    onClick={() => setActiveIndex(idx)}
+                    onClick={() => setActiveIndex(pageStart + idx)}
                     aria-label={`Open ${frame.caption} portrait in exhibition view`}
                     className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF]"
                   >
@@ -170,16 +170,55 @@ export function PromoLookbookRail() {
           })}
         </ul>
 
-        {frames.length > INITIAL_VISIBLE_COUNT && (
-          <div className="mt-12 flex justify-center">
+        {totalPages > 1 && (
+          <nav
+            aria-label="Visuals & Stills pagination"
+            className="mt-14 flex items-center justify-center gap-2"
+          >
             <button
               type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-[#F3F5F7] uppercase transition-colors hover:border-white/35 hover:bg-white/10"
+              onClick={() => setPage((p) => Math.max(0, Math.min(p, totalPages - 1) - 1))}
+              disabled={safePage === 0}
+              aria-label="Previous stills page"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E] disabled:cursor-not-allowed disabled:opacity-35"
             >
-              {showAll ? lookbook.showLessLabel : `${lookbook.showMoreLabel} (${frames.length})`}
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          </div>
+
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-[#060E20]/80 p-1">
+              {Array.from({ length: totalPages }, (_, pageIdx) => {
+                const isCurrent = pageIdx === safePage;
+                return (
+                  <button
+                    key={pageIdx}
+                    type="button"
+                    onClick={() => setPage(pageIdx)}
+                    aria-label={`Page ${pageIdx + 1}`}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className={`min-w-8 rounded-full px-3 py-1 font-mono text-[11px] tracking-[0.12em] transition-colors ${
+                      isCurrent
+                        ? 'bg-[#C83E4D] text-white'
+                        : 'text-[#97AED6] hover:text-white'
+                    }`}
+                  >
+                    {pageIdx + 1}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setPage((p) => Math.min(totalPages - 1, Math.min(p, totalPages - 1) + 1))
+              }
+              disabled={safePage >= totalPages - 1}
+              aria-label="Next stills page"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F3F5F7] transition-colors hover:border-white/35 hover:bg-[#10244E] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </nav>
         )}
       </div>
 

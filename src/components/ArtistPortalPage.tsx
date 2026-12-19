@@ -328,7 +328,7 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
       method: 'DELETE',
       credentials: 'same-origin',
       cache: 'no-store',
-    }).catch(() => {});
+    }).catch(() => { });
     clearPreviewDraft();
     setDraft(structuredClone(PORTFOLIO_DATA));
     setAuthenticated(false);
@@ -608,11 +608,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
 
       {statusBanner && (
         <div
-          className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border px-5 py-3 text-sm ${
-            statusBanner.type === 'ok'
-              ? 'border-[#3D7EFF]/45 bg-[#10244E]/75 text-[#F3F5F7]'
-              : 'border-[#C83E4D]/50 bg-[#C83E4D]/15 text-[#FFD7DC]'
-          }`}
+          className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border px-5 py-3 text-sm ${statusBanner.type === 'ok'
+            ? 'border-[#3D7EFF]/45 bg-[#10244E]/75 text-[#F3F5F7]'
+            : 'border-[#C83E4D]/50 bg-[#C83E4D]/15 text-[#FFD7DC]'
+            }`}
         >
           <span className="flex items-center gap-2">
             {statusBanner.type === 'ok' && <Check className="h-4 w-4 text-[#3D7EFF]" />}
@@ -635,11 +634,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${
-              activeTab === tab.id
-                ? 'border-[#C83E4D] bg-[#C83E4D]/20 text-white'
-                : 'border-white/12 bg-[#060E20]/70 text-[#97AED6] hover:border-white/30 hover:text-white'
-            }`}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${activeTab === tab.id
+              ? 'border-[#C83E4D] bg-[#C83E4D]/20 text-white'
+              : 'border-white/12 bg-[#060E20]/70 text-[#97AED6] hover:border-white/30 hover:text-white'
+              }`}
           >
             {tab.icon}
             {tab.label}
@@ -656,18 +654,16 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                 <button
                   type="button"
                   onClick={() => setTrackGroup('singles')}
-                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase ${
-                    trackGroup === 'singles' ? 'bg-[#F3F5F7] text-[#060E20]' : 'text-[#97AED6]'
-                  }`}
+                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase ${trackGroup === 'singles' ? 'bg-[#F3F5F7] text-[#060E20]' : 'text-[#97AED6]'
+                    }`}
                 >
                   Singles ({draft.tracks.singles.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setTrackGroup('album')}
-                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase ${
-                    trackGroup === 'album' ? 'bg-[#C83E4D] text-white' : 'text-[#97AED6]'
-                  }`}
+                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase ${trackGroup === 'album' ? 'bg-[#C83E4D] text-white' : 'text-[#97AED6]'
+                    }`}
                 >
                   Album ({draft.tracks.album.length})
                 </button>
@@ -881,11 +877,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                             updateTracksList(trackGroup, next);
                           }}
                           style={{ backgroundColor: swatch }}
-                          className={`h-6 w-6 rounded-full border-2 transition-transform ${
-                            (track.spineColor || '#3D7EFF') === swatch
-                              ? 'scale-110 border-white'
-                              : 'border-transparent opacity-75 hover:opacity-100'
-                          }`}
+                          className={`h-6 w-6 rounded-full border-2 transition-transform ${(track.spineColor || '#3D7EFF') === swatch
+                            ? 'scale-110 border-white'
+                            : 'border-transparent opacity-75 hover:opacity-100'
+                            }`}
                           aria-label={`Select spine color ${swatch}`}
                         />
                       ))}
@@ -1295,11 +1290,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                           },
                         }))
                       }
-                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
-                        (draft.site.musicStage.defaultView ?? 'wall') === 'wall'
-                          ? 'bg-[#F3F5F7] text-[#060E20]'
-                          : 'text-[#97AED6] hover:text-white'
-                      }`}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${(draft.site.musicStage.defaultView ?? 'wall') === 'wall'
+                        ? 'bg-[#F3F5F7] text-[#060E20]'
+                        : 'text-[#97AED6] hover:text-white'
+                        }`}
                     >
                       {draft.site.musicStage.recordWallLabel || 'Record Wall'}
                     </button>
@@ -1314,11 +1308,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                           },
                         }))
                       }
-                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
-                        draft.site.musicStage.defaultView === 'lounge'
-                          ? 'bg-[#C83E4D] text-white'
-                          : 'text-[#97AED6] hover:text-white'
-                      }`}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${draft.site.musicStage.defaultView === 'lounge'
+                        ? 'bg-[#C83E4D] text-white'
+                        : 'text-[#97AED6] hover:text-white'
+                        }`}
                     >
                       {draft.site.musicStage.studioLoungeLabel || 'Studio Lounge'}
                     </button>
@@ -1607,11 +1600,10 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
                             chapters[idx] = { ...chapter, featuredTrackIds: nextIds };
                             setDraft((p) => ({ ...p, journey: { ...p.journey, chapters } }));
                           }}
-                          className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                            selected
-                              ? 'border-[#C83E4D] bg-[#C83E4D]/25 text-white'
-                              : 'border-white/12 bg-white/[0.03] text-[#97AED6] hover:border-white/30'
-                          }`}
+                          className={`rounded-full border px-3 py-1 text-xs transition-colors ${selected
+                            ? 'border-[#C83E4D] bg-[#C83E4D]/25 text-white'
+                            : 'border-white/12 bg-white/[0.03] text-[#97AED6] hover:border-white/30'
+                            }`}
                         >
                           {t.title}
                         </button>

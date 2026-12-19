@@ -173,6 +173,11 @@ function AppShell() {
 
   const currentIndex = allTracks.findIndex((t) => t.id === currentTrack.id);
 
+  const handleWatchVideo = useCallback((track: Track) => {
+    setIsPlaying(false);
+    setScreeningTrack(track);
+  }, []);
+
   const handleSelectTrack = useCallback(
     (track: Track) => {
       if (currentTrack?.id === track.id) {
@@ -343,11 +348,10 @@ function AppShell() {
                     navigateToPortfolio('#discography');
                   }
                 }}
-                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
-                  currentPage === 'home' && activeSide === 'A'
-                    ? 'text-[#F3F5F7]'
-                    : 'text-[#97AED6] hover:text-white'
-                }`}
+                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${currentPage === 'home' && activeSide === 'A'
+                  ? 'text-[#F3F5F7]'
+                  : 'text-[#97AED6] hover:text-white'
+                  }`}
               >
                 {site.nav.singlesLabel}
               </a>
@@ -360,11 +364,10 @@ function AppShell() {
                     navigateToPortfolio('#discography');
                   }
                 }}
-                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
-                  currentPage === 'home' && activeSide === 'B'
-                    ? 'text-[#E86D7A]'
-                    : 'text-[#97AED6] hover:text-white'
-                }`}
+                className={`font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${currentPage === 'home' && activeSide === 'B'
+                  ? 'text-[#E86D7A]'
+                  : 'text-[#97AED6] hover:text-white'
+                  }`}
               >
                 {site.nav.albumLabel}
               </a>
@@ -468,11 +471,10 @@ function AppShell() {
                       role="tab"
                       aria-selected={musicStageOption === 'wall'}
                       onClick={() => setMusicStageOption('wall')}
-                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
-                        musicStageOption === 'wall'
-                          ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
-                          : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
-                      }`}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${musicStageOption === 'wall'
+                        ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                        : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
+                        }`}
                     >
                       {site.musicStage.recordWallLabel}
                     </button>
@@ -487,11 +489,10 @@ function AppShell() {
                         void loadSoulLoungeStage();
                       }}
                       onClick={() => setMusicStageOption('lounge')}
-                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
-                        musicStageOption === 'lounge'
-                          ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
-                          : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
-                      }`}
+                      className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${musicStageOption === 'lounge'
+                        ? 'border border-white/15 bg-white/12 text-[#F3F5F7]'
+                        : 'border border-transparent text-[#97AED6]/75 hover:text-[#F3F5F7]'
+                        }`}
                     >
                       {site.musicStage.studioLoungeLabel}
                     </button>
@@ -510,7 +511,7 @@ function AppShell() {
                   onTogglePlay={handleTogglePlay}
                   onPrev={() => handleStepTrack(-1)}
                   onNext={() => handleStepTrack(1)}
-                  onWatchVideo={(track) => setScreeningTrack(track)}
+                  onWatchVideo={handleWatchVideo}
                 />
               ) : (
                 <Suspense
@@ -531,7 +532,7 @@ function AppShell() {
                     onTogglePlay={handleTogglePlay}
                     onPrev={() => handleStepTrack(-1)}
                     onNext={() => handleStepTrack(1)}
-                    onWatchVideo={(track) => setScreeningTrack(track)}
+                    onWatchVideo={handleWatchVideo}
                   />
                 </Suspense>
               )}
@@ -608,9 +609,8 @@ function AppShell() {
                         e.preventDefault();
                         openJourneyPage();
                       }}
-                      className={`transition-colors hover:text-[#F3F5F7] ${
-                        currentPage === 'journey' ? 'text-[#F3F5F7]' : ''
-                      }`}
+                      className={`transition-colors hover:text-[#F3F5F7] ${currentPage === 'journey' ? 'text-[#F3F5F7]' : ''
+                        }`}
                     >
                       {site.footer.journeyLinkLabel}
                     </a>

@@ -1,49 +1,14 @@
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { MotionValue, useReducedMotion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import { PlatformItem } from '../data/catalog';
 import { usePortfolio } from '../context/PortfolioContext';
 import { MorphPiece, MorphPreset, useSectionMorph } from './ScrollMorphSection';
 
-function PlatformMark({ id }: { id: PlatformItem['id'] }) {
-  if (id === 'spotify') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
-        <path
-          d="M7.5 9.8C10.8 8.9 14.3 9.2 17.1 10.7M8.3 12.8C11.1 12.1 13.9 12.3 16.2 13.6M9.1 15.6C11.3 15.1 13.4 15.3 15.2 16.3"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (id === 'apple-music') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
-        <path
-          d="M9 17.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm0 0V6.8l10-2v10.7m0 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
-      <rect x="2.5" y="5.5" width="19" height="13" rx="4" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M10.2 9.4 15.4 12l-5.2 2.6V9.4Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 /** Oversized filled streaming brand logo used as a calm drifting background watermark */
 function GhostLogo({ id }: { id: Platform['id'] }) {
+  const maskId = useId();
+
   return (
     <div
       aria-hidden="true"
@@ -55,8 +20,20 @@ function GhostLogo({ id }: { id: Platform['id'] }) {
           <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34a.75.75 0 0 1-1.03.25c-2.82-1.72-6.36-2.11-10.54-1.16a.75.75 0 1 1-.33-1.46c4.57-1.05 8.5-.6 11.65 1.34.35.21.46.67.25 1.03zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.99-8.15-2.57-11.97-1.4a.94.94 0 1 1-.55-1.8c4.36-1.32 9.78-.68 13.5 1.6.44.27.58.85.31 1.29zm.13-3.4C15.24 8.4 8.85 8.19 5.16 9.31a1.13 1.13 0 1 1-.65-2.16c4.24-1.29 11.29-1.04 15.74 1.6a1.13 1.13 0 0 1-1.13 1.95z" />
         </svg>
       ) : id === 'apple-music' ? (
-        <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor">
-          <path d="M23.99 6.12a6.4 6.4 0 0 0-.2-1.64 4.25 4.25 0 0 0-1.5-2.4 5 5 0 0 0-1.7-.8A9.9 9.9 0 0 0 18.8 1H5.2c-.62 0-1.24.06-1.84.23A4.5 4.5 0 0 0 .7 3.9 9.4 9.4 0 0 0 .5 5.9v12.2c0 .55.05 1.1.2 1.63a4.3 4.3 0 0 0 1.5 2.4c.5.4 1.08.67 1.7.8.58.1 1.18.14 1.78.14h12.6c.62 0 1.24-.04 1.84-.21a4.5 4.5 0 0 0 2.64-2.67c.16-.52.2-1.07.2-1.6L24 6.12zM17.5 10.9v5.9c0 .46-.07.9-.28 1.32a2.4 2.4 0 0 1-1.9 1.3 3.2 3.2 0 0 1-1.7-.2 2 2 0 0 1-1.2-2.1 2.1 2.1 0 0 1 1.5-1.6c.4-.15.82-.2 1.24-.27.38-.07.77-.14 1.14-.24.2-.05.3-.15.3-.37V9.5c0-.1-.03-.17-.13-.17l-6.7 1.3c-.1.02-.14.07-.14.17v7.1c0 .43-.05.85-.25 1.24a2.4 2.4 0 0 1-1.85 1.34 3.2 3.2 0 0 1-1.76-.2 2 2 0 0 1-1.2-2.07c.1-.9.76-1.5 1.5-1.68.4-.1.8-.15 1.2-.22.4-.08.8-.14 1.2-.25.2-.06.3-.17.3-.4V7.2c0-.35.1-.6.5-.7l8.1-1.62c.27-.05.54-.08.8-.1.25 0 .4.16.4.4v5.7z" />
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <defs>
+            <mask id={maskId}>
+              <rect x="0" y="0" width="24" height="24" fill="white" />
+              <g fill="black">
+                <path d="M8.35 7.35c0-.5.35-.93.84-1.03l7.75-1.55c.54-.1.96.3.96.83v2.52l-9.55 1.91V7.35Z" />
+                <rect x="8.35" y="7.5" width="1.42" height="9.9" />
+                <rect x="16.48" y="5.8" width="1.42" height="10" />
+                <ellipse cx="7.45" cy="17.5" rx="2.38" ry="1.78" transform="rotate(-18 7.45 17.5)" />
+                <ellipse cx="15.58" cy="15.88" rx="2.38" ry="1.78" transform="rotate(-18 15.58 15.88)" />
+              </g>
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="24" height="24" rx="5.4" fill="currentColor" mask={`url(#${maskId})`} />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor">
@@ -144,7 +121,7 @@ function PlatformCard({
             '--gx': '0px',
           } as React.CSSProperties
         }
-        className={`kerls-platform-card group relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-3xl border bg-gradient-to-br from-[#0A1838]/85 via-[#060E20]/95 to-[#030814] p-7 transition-[border-color,opacity] duration-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] lg:min-h-[260px] ${
+        className={`kerls-platform-card group relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-3xl border bg-gradient-to-br from-[#0A1838]/45 via-[#060E20]/55 to-[#030814]/65 p-7 transition-[border-color,opacity] duration-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D7EFF] lg:min-h-[260px] ${
           isActive ? 'border-white/30' : 'border-white/12'
         } ${isDimmed ? 'opacity-70' : 'opacity-100'}`}
       >
@@ -162,11 +139,7 @@ function PlatformCard({
         <GhostLogo id={platform.id} />
 
         <div className="kerls-platform-inner relative z-10 flex h-full flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#030814]/90 text-[#F3F5F7] transition-colors duration-500 group-hover:border-white/35">
-              <PlatformMark id={platform.id} />
-            </div>
-
+          <div className="flex items-center justify-end">
             <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-white/15 text-[#97AED6] transition-colors duration-500 group-hover:border-transparent group-hover:bg-[#F3F5F7] group-hover:text-[#060E20] group-focus-visible:bg-[#F3F5F7] group-focus-visible:text-[#060E20]">
               <ArrowUpRight className="h-5 w-5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-12" />
             </span>
@@ -198,10 +171,44 @@ function PlatformCard({
 export function PlatformsSection() {
   const { data } = usePortfolio();
   const profile = data.profile;
+  const uTrack = data.tracks.album.find((t) => t.id === 'u');
+  const visualizerSrc = uTrack?.videoPreviewSrc || '/video/u-visualizer.mp4';
+  const visualizerPoster = uTrack?.videoPosterSrc || '/images/u-poster.webp';
+  const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const morphProgress = useSectionMorph(sectionRef);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [backdropVisible, setBackdropVisible] = useState(false);
+  const supportsNativeLazyMedia =
+    typeof HTMLMediaElement !== 'undefined' &&
+    Object.hasOwn(HTMLMediaElement.prototype, 'loading');
   const cardPresets: MorphPreset[] = ['card-left', 'card-center', 'card-right'];
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setBackdropVisible(entry.isIntersecting);
+      },
+      { rootMargin: '240px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (prefersReducedMotion || !backdropVisible) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [prefersReducedMotion, backdropVisible]);
+
+  const shouldAttachMedia = supportsNativeLazyMedia || backdropVisible;
 
   const platforms = profile.platforms;
   const activeIndex = platforms.findIndex((p) => p.id === activeId);
@@ -213,43 +220,73 @@ export function PlatformsSection() {
     <section
       ref={sectionRef}
       id="platforms"
-      className="relative mx-auto w-full max-w-7xl border-b border-white/10 px-6 py-24 lg:px-10"
+      className="relative w-full overflow-hidden border-b border-white/10 bg-[#030814] py-24"
     >
-      <MorphPiece
-        progress={morphProgress}
-        preset="heading"
-        range={[0, 0.62]}
-        className="flex flex-col justify-between gap-4 md:flex-row md:items-end"
-      >
-        <div>
-          <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
-            {profile.platformsHeadingStart}{' '}
-            <span className="italic text-[#E86D7A]">{profile.platformsHeadingHighlight}</span>
-          </h2>
-        </div>
-        <p className="max-w-sm text-sm leading-relaxed text-[#97AED6]">
-          {profile.platformsSubtitle}
-        </p>
-      </MorphPiece>
+      {/* Full-bleed monochrome high-contrast U visualizer backdrop (adapted from Hrld Vicada hero treatment) */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <video
+          ref={videoRef}
+          src={shouldAttachMedia ? visualizerSrc : undefined}
+          loop
+          muted
+          playsInline
+          width={1280}
+          height={720}
+          poster={shouldAttachMedia ? visualizerPoster : undefined}
+          preload="none"
+          aria-hidden="true"
+          {...({ loading: 'lazy' } as React.VideoHTMLAttributes<HTMLVideoElement>)}
+          className="h-full w-full scale-[1.03] object-cover grayscale contrast-125 brightness-[0.38]"
+        />
 
-      {/* Hovered channel gently widens while its neighbours settle back */}
-      <div
-        className="kerls-platform-grid mt-12 grid grid-cols-1 gap-6 lg:[grid-template-columns:var(--cols)]"
-        style={{ '--cols': columns } as React.CSSProperties}
-      >
-        {platforms.map((platform, idx) => (
-          <PlatformCard
-            key={platform.id}
-            platform={platform}
-            progress={morphProgress}
-            preset={cardPresets[idx % 3]}
-            range={[0.14 + idx * 0.06, 0.92 + idx * 0.04]}
-            isActive={activeId === platform.id}
-            isDimmed={activeId !== null && activeId !== platform.id}
-            onActivate={() => setActiveId(platform.id)}
-            onDeactivate={() => setActiveId((prev) => (prev === platform.id ? null : prev))}
-          />
-        ))}
+        {/* Midnight, cobalt & crimson atmospheric vignettes so heading and cards remain crisp */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#060E20] via-[#030814]/40 to-[#030814]/95"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_78%_24%,rgba(200,62,77,0.22),transparent_55%),radial-gradient(circle_at_22%_75%,rgba(61,126,255,0.18),transparent_55%)]"
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10">
+        <MorphPiece
+          progress={morphProgress}
+          preset="heading"
+          range={[0, 0.62]}
+          className="flex flex-col justify-between gap-4 md:flex-row md:items-end"
+        >
+          <div>
+            <h2 className="font-serif text-4xl font-normal tracking-tight text-[#F3F5F7] sm:text-6xl">
+              {profile.platformsHeadingStart}{' '}
+              <span className="italic text-[#E86D7A]">{profile.platformsHeadingHighlight}</span>
+            </h2>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-[#97AED6]">
+            {profile.platformsSubtitle}
+          </p>
+        </MorphPiece>
+
+        {/* Hovered channel gently widens while its neighbours settle back */}
+        <div
+          className="kerls-platform-grid mt-12 grid grid-cols-1 gap-6 lg:[grid-template-columns:var(--cols)]"
+          style={{ '--cols': columns } as React.CSSProperties}
+        >
+          {platforms.map((platform, idx) => (
+            <PlatformCard
+              key={platform.id}
+              platform={platform}
+              progress={morphProgress}
+              preset={cardPresets[idx % 3]}
+              range={[0.14 + idx * 0.06, 0.92 + idx * 0.04]}
+              isActive={activeId === platform.id}
+              isDimmed={activeId !== null && activeId !== platform.id}
+              onActivate={() => setActiveId(platform.id)}
+              onDeactivate={() => setActiveId((prev) => (prev === platform.id ? null : prev))}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
