@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { upload } from '@vercel/blob/client';
 import {
   ArrowDown,
@@ -231,6 +232,47 @@ function MediaField({
   );
 }
 
+function PortalBackdrop({ src, poster }: { src: string; poster: string }) {
+  const prefersReducedMotion = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (prefersReducedMotion) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [prefersReducedMotion]);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
+      <video
+        ref={videoRef}
+        src={src}
+        loop
+        muted
+        playsInline
+        width={640}
+        height={480}
+        poster={poster}
+        preload="metadata"
+        aria-hidden="true"
+        className="h-full w-full scale-[1.03] object-cover grayscale contrast-125 brightness-[0.38]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#060E20]/85 via-[#030814]/45 to-[#030814]/95"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(circle_at_78%_24%,rgba(200,62,77,0.22),transparent_55%),radial-gradient(circle_at_22%_75%,rgba(61,126,255,0.18),transparent_55%)]"
+      />
+    </div>
+  );
+}
+
 export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPortalPageProps) {
   const { data, hasDraft, setPreviewDraft, clearPreviewDraft } = usePortfolio();
   const [draft, setDraft] = useState<PortfolioData>(() => structuredClone(data));
@@ -440,6 +482,21 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
     return copy;
   };
 
+  const uTrack = draft.tracks.album.find((t) => t.id === 'u');
+  const visualizerSrc = uTrack?.videoPreviewSrc || '/video/u-visualizer.mp4';
+  const visualizerPoster = uTrack?.videoPosterSrc || '/images/u-poster.webp';
+  const currentTracks = draft.tracks[trackGroup];
+  const allTracksForJourney = [...draft.tracks.singles, ...draft.tracks.album];
+
+  const TABS: Array<{ id: PortalTab; label: string; icon: React.ReactNode }> = [
+    { id: 'tracks', label: 'Tracks & Audio', icon: <Music className="h-3.5 w-3.5" /> },
+    { id: 'lookbook', label: 'Visuals & Stills', icon: <ImageIcon className="h-3.5 w-3.5" /> },
+    { id: 'hero', label: 'Hero & Story', icon: <Sliders className="h-3.5 w-3.5" /> },
+    { id: 'platforms', label: 'Stage & Platforms', icon: <Sliders className="h-3.5 w-3.5" /> },
+    { id: 'journey', label: 'Artist Journey', icon: <MapPin className="h-3.5 w-3.5" /> },
+    { id: 'booking', label: 'Booking & Site Copy', icon: <Sliders className="h-3.5 w-3.5" /> },
+  ];
+
   if (authChecking) {
     return (
       <div className="relative z-20 flex min-h-screen items-center justify-center px-6">
@@ -453,78 +510,69 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
 
   if (!authenticated) {
     return (
-      <div className="relative z-20 flex min-h-screen items-center justify-center px-6 py-16">
-        <div className="w-full max-w-md rounded-3xl border border-white/14 bg-[#060E20]/90 p-8 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={onExitPortal}
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#97AED6] uppercase hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Site
-            </button>
+      <>
+        <PortalBackdrop src={visualizerSrc} poster={visualizerPoster} />
+        <div className="relative z-20 flex min-h-screen items-center justify-center px-6 py-16">
+          <div className="w-full max-w-md rounded-3xl border border-white/14 bg-[#060E20]/75 p-8 shadow-2xl backdrop-blur-xl">
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={onExitPortal}
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#97AED6] uppercase hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Site
+              </button>
+            </div>
+
+            <h1 className="mt-6 font-serif text-4xl font-normal tracking-tight text-[#F3F5F7]">
+              Kerls <span className="italic text-[#E86D7A]">Portal</span>
+            </h1>
+            <p className="mt-2 text-sm text-[#97AED6]">
+              Sign in to add new songs, upload stills, or update any text on your portfolio.
+            </p>
+
+            {!authConfigured && (
+              <p className="mt-4 rounded-xl border border-[#C83E4D]/40 bg-[#C83E4D]/10 px-3.5 py-2.5 text-xs text-[#E86D7A]">
+                PORTAL_PASSWORD is not configured in Vercel Environment Variables yet.
+              </p>
+            )}
+
+            {authMode === 'local-dev' && (
+              <p className="mt-4 rounded-xl border border-[#3D7EFF]/35 bg-[#3D7EFF]/10 px-3.5 py-2.5 text-xs text-[#97AED6]">
+                Local dev mode active. Default password is <code className="text-white">kerls-dev</code> (unless <code className="text-white">PORTAL_PASSWORD</code> is set).
+              </p>
+            )}
+
+            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-[#97AED6]">Portal Password</span>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full rounded-xl border border-white/15 bg-[#030814]/85 px-4 py-3 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
+                />
+              </label>
+
+              {authError && <p className="text-xs text-[#E86D7A]">{authError}</p>}
+
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C83E4D] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#d84c5b] disabled:opacity-60"
+              >
+                {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
+                {loggingIn ? 'Verifying…' : 'Open Editor'}
+              </button>
+            </form>
           </div>
-
-          <h1 className="mt-6 font-serif text-4xl font-normal tracking-tight text-[#F3F5F7]">
-            Kerls <span className="italic text-[#E86D7A]">Portal</span>
-          </h1>
-          <p className="mt-2 text-sm text-[#97AED6]">
-            Sign in to add new songs, upload stills, or update any text on your portfolio.
-          </p>
-
-          {!authConfigured && (
-            <p className="mt-4 rounded-xl border border-[#C83E4D]/40 bg-[#C83E4D]/10 px-3.5 py-2.5 text-xs text-[#E86D7A]">
-              PORTAL_PASSWORD is not configured in Vercel Environment Variables yet.
-            </p>
-          )}
-
-          {authMode === 'local-dev' && (
-            <p className="mt-4 rounded-xl border border-[#3D7EFF]/35 bg-[#3D7EFF]/10 px-3.5 py-2.5 text-xs text-[#97AED6]">
-              Local dev mode active. Default password is <code className="text-white">kerls-dev</code> (unless <code className="text-white">PORTAL_PASSWORD</code> is set).
-            </p>
-          )}
-
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-[#97AED6]">Portal Password</span>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full rounded-xl border border-white/15 bg-[#030814]/85 px-4 py-3 text-sm text-[#F3F5F7] placeholder:text-[#97AED6]/40 focus:border-[#3D7EFF] focus:outline-none"
-              />
-            </label>
-
-            {authError && <p className="text-xs text-[#E86D7A]">{authError}</p>}
-
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C83E4D] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#d84c5b] disabled:opacity-60"
-            >
-              {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
-              {loggingIn ? 'Verifying…' : 'Open Editor'}
-            </button>
-          </form>
         </div>
-      </div>
+      </>
     );
   }
-
-  const currentTracks = draft.tracks[trackGroup];
-  const allTracksForJourney = [...draft.tracks.singles, ...draft.tracks.album];
-
-  const TABS: Array<{ id: PortalTab; label: string; icon: React.ReactNode }> = [
-    { id: 'tracks', label: 'Tracks & Audio', icon: <Music className="h-3.5 w-3.5" /> },
-    { id: 'lookbook', label: 'Visuals & Stills', icon: <ImageIcon className="h-3.5 w-3.5" /> },
-    { id: 'hero', label: 'Hero & Story', icon: <Sliders className="h-3.5 w-3.5" /> },
-    { id: 'platforms', label: 'Stage & Platforms', icon: <Sliders className="h-3.5 w-3.5" /> },
-    { id: 'journey', label: 'Artist Journey', icon: <MapPin className="h-3.5 w-3.5" /> },
-    { id: 'booking', label: 'Booking & Site Copy', icon: <Sliders className="h-3.5 w-3.5" /> },
-  ];
 
   return (
     <div className="relative z-20 mx-auto min-h-screen max-w-7xl px-5 py-8 sm:px-8">
@@ -1681,7 +1729,7 @@ export function ArtistPortalPage({ onPreviewPortfolio, onExitPortal }: ArtistPor
               <h2 className="font-serif text-3xl italic text-[#F3F5F7]">
                 Preloader, Navigation &amp; Footer Copy
               </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <TextInput
                   label="Preloader: Enter with Sound"
                   value={draft.site.preloader.enterWithSoundLabel}
